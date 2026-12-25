@@ -103,7 +103,7 @@ export function createExtras(G) {
     if (P.slammed) {
       if (P.slammed > tune.slamMinSpeed) {
         tmp.copy(P.pos).setY(P.pos.y + 0.4); G.fx.explode(tmp, 'M'); G.fx.ring(tmp, tune.slamRadius, 0.6, up, 0xffd9a0);
-        G.enemies.area(P.pos, tune.slamRadius, tune.slamDamage, null, 0); G.rig.shake(0.6); X.slams++; G.hud.toast(TEXT.slam, 'good');
+        G.enemies.area(P.pos, tune.slamRadius, tune.slamDamage, null, 0); G.rig.shake(0.6); G.hitStop = tune.hitStop; X.slams++; G.hud.toast(TEXT.slam, 'good');
       }
       P.slammed = false;
     }

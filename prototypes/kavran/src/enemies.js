@@ -115,6 +115,7 @@ export function createEnemies(G, assets) {
     }
   };
   function kill(e) { // once devrilir, kisa sure sonra patlar
+    if (e.elite || e.def.still) G.hitStop = tune.hitStop * 1.5;
     e.dead = true; E.kills++; e.attacking = false; G.round.onKill(e);
     G.fx.sparks(e.center, 12, [1, 0.7, 0.35], 12, 0.5);
     if (e.view.actions.Death) { const a = e.view.actions.Death; a.reset().setEffectiveWeight(1).play(); if (e.view.current && e.view.current !== a) e.view.current.crossFadeTo(a, 0.08, false); e.view.current = a; }
@@ -227,7 +228,7 @@ export function createEnemies(G, assets) {
     const alive = P.state !== 'dead' && P.state !== 'entry';
     for (const e of E.list) {
       toP.copy(pc).sub(e.center); const dist = toP.length();
-      if (!e.aware) { if (alive && dist < tune.sightRange) e.aware = true; }
+      if (!e.aware) { if (alive && dist < tune.sightRange * G.world.sight) e.aware = true; }
       else if (dist > tune.loseRange && !e.keep) { e.aware = false; e.attacking = false; e.state = 'idle'; e.tele = 0; }
       if (e.def.still) { // yuva: uyaninca araliklarla Bekci cikarir
         if (e.aware && alive && dist < 260) {

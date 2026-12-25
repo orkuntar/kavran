@@ -29,7 +29,7 @@ export function createRound(G) {
 
   R.start = () => {
     R.perks = 0; R.damageBonus = 0; // silah ve oyuncu sifirlanirken okunur
-    G.scenery.reset(); G.enemies.clear(); G.weapons.reset(); G.player.reset(); G.extras.reset();
+    G.scenery.reset(); G.enemies.clear(); G.weapons.reset(); G.player.reset(); G.extras.reset(); G.world.reset();
     R.phase = 'entry'; R.cores = 0; R.time = 0; R.hold = 0; R.defendT = 0; R.score = 0; woken = 0; roamT = tune.roamEvery; waveT = 0; waveN = 0;
     R.alarm = 1; alarmSaid = 1; R.points = 0; R.streak = 0; R.streakT = 0; R.bestStreak = 0; R.nests = 0; R.elites = 0; landedAt = 0;
     for (const c of G.scenery.cores) c.woken = false;

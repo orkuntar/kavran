@@ -48,6 +48,9 @@ export function createHud(G) {
   const alarmEl = document.createElement('div'); alarmEl.id = 'alarm'; alarmEl.innerHTML = `<span>${TEXT.alarm}</span>` + '<i></i>'.repeat(5); document.getElementById('objective').appendChild(alarmEl);
   const nestMarks = []; for (let i = 0; i < 8; i++) { const d = marker('nest'); d.style.display = 'none'; nestMarks.push(d); }
   H.clear = () => { perkT = 0; perkEl.style.opacity = 0; for (const n of numbers) { n.t = 0; n.el.style.display = 'none'; } toastT = 0; comboT = 0; hurtT = 0; warnText = ''; promptText = null; el.toast.style.opacity = 0; };
+  H.marker = marker; H.project = (p, m) => project(p, m);
+  const raceEl = document.createElement('div'); raceEl.id = 'race'; el.hud.appendChild(raceEl);
+  H.race = (text) => { raceEl.textContent = text || ''; raceEl.style.opacity = text ? 1 : 0; };
   H.prompt = (text, frac) => { promptText = text; promptFrac = frac; };
 
   H.update = (dt) => {

@@ -19,6 +19,7 @@ import { createWeapons } from './weapons.js';
 import { createEnemies } from './enemies.js';
 import { createRound } from './round.js';
 import { createExtras } from './extras.js';
+import { createWorld } from './world.js';
 import { createHud } from './hud.js';
 import { createUi } from './ui.js';
 
@@ -63,6 +64,7 @@ async function boot() {
   G.extras = createExtras(G);
   G.round = createRound(G);
   G.hud = createHud(G);
+  G.world = createWorld(G);
   G.ui = createUi(G);
   loadFill.style.width = '100%';
 
@@ -86,7 +88,7 @@ async function boot() {
   const focus = new THREE.Vector3(), orbitFrom = new THREE.Vector3(), orbitTo = new THREE.Vector3();
   function step(h) { // bir sabit adim
     G.time += h; G.input.tick();
-    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h); G.extras.step(h);
+    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h); G.extras.step(h); G.world.step(h);
   }
   function draw(dt) {
     const P = G.player;
@@ -96,7 +98,7 @@ async function boot() {
       G.rig.frame(orbitFrom.set(p.x + Math.cos(a) * 95, p.y + 34, p.z + Math.sin(a) * 95), orbitTo.set(p.x, p.y + 10, p.z), 55);
     } else if (G.freeCam) { const c = G.freeCam; G.rig.frame(orbitFrom.set(P.pos.x + c[0], P.pos.y + c[1], P.pos.z + c[2]), orbitTo.set(P.pos.x, P.pos.y + (c[3] ?? 1), P.pos.z), 40); } // denetim icin serbest kamera
     else G.rig.update(dt);
-    if (G.mode !== 'pause') { if (G.mode !== 'figures') G.armor.update(dt); G.enemies.update(dt); G.extras.update(dt, G.time); G.scenery.update(dt, G.time); G.fx.update(dt); }
+    if (G.mode !== 'pause') { if (G.mode !== 'figures') G.armor.update(dt); G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.fx.update(dt); }
     G.sky.update(dt, G.time, P.center(focus), camera);
     if (G.mode === 'play' || G.mode === 'end') G.hud.update(dt);
     G.audio.update(dt);
@@ -107,7 +109,8 @@ async function boot() {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     frames++; fpsT += dt; if (fpsT >= 1) { G.fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
-    if (G.mode === 'play' && !G.scripted) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { step(STEP); acc -= STEP; } if (n > 5) acc = 0; }
+    if (G.hitStop > 0) G.hitStop -= dt; // vurus duraksamasi: agir vuruslarda oyun bir an durur
+    else if (G.mode === 'play' && !G.scripted) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { step(STEP); acc -= STEP; } if (n > 5) acc = 0; }
     if (G.mode !== 'play') { G.input.lookX = G.input.lookY = 0; }
     draw(dt);
   }

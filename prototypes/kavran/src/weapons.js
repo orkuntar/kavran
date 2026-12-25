@@ -134,7 +134,7 @@ export function createWeapons(G) {
           const dead = G.enemies.damage(e, tune.meleeDamage, hitPoint, aim);
           if (!dead && !e.def.still) { e.knock.copy(aim).multiplyScalar(tune.meleeKnock); e.stagger = Math.max(e.stagger, tune.staggerTime); e.attacking = false; e.tele = 0; if (e.state === 'windup' || e.state === 'lunge' || e.state === 'tele') e.state = 'idle'; }
         }
-        if (any) { G.rig.shake(0.35); G.fx.ring(hitPoint, 3, 0.25, aim, 0xffd9a0); G.audio.crash(); }
+        if (any) { G.hitStop = tune.hitStop; G.rig.shake(0.35); G.fx.ring(hitPoint, 3, 0.25, aim, 0xffd9a0); G.audio.crash(); }
       }
     }
     if (P.state !== 'dead' && P.state !== 'entry') {

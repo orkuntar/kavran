@@ -105,3 +105,7 @@ dd { color: rgba(239, 232, 216, 0.82); }
 #alarm i.on { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
 .marker.nest i { border-color: var(--danger); border-radius: 0; transform: rotate(45deg); }
 .marker.nest span { color: var(--danger); }
+
+#race { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font-size: 20px; letter-spacing: 0.2em; color: var(--amber); opacity: 0; white-space: nowrap; text-shadow: 0 0 10px rgba(255, 180, 84, 0.5); }
+.marker.race i { border-color: var(--amber); border-radius: 50%; transform: none; }
+.marker.race span { color: var(--amber); }

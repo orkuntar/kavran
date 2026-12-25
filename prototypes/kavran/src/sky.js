@@ -12,7 +12,7 @@ export function createSky(scene, renderer, shadowSize) {
   const sky = new Sky(); sky.scale.setScalar(20000); sky.frustumCulled = false; sky.renderOrder = -10;
   const u = sky.material.uniforms;
   u.sunPosition.value.copy(SUN_DIR);
-  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
+  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.002; u.mieDirectionalG.value = 0.93;
   u.cloudCoverage.value = 0.42; u.cloudDensity.value = 0.5; u.cloudElevation.value = 0.55;
   S.sky = sky;
 
@@ -22,7 +22,7 @@ export function createSky(scene, renderer, shadowSize) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(envScene, 0, 1, 30000).texture; scene.environmentIntensity = 0.55;
   pmrem.dispose();
-  u.showSunDisc.value = 1;
+  // gunes diski kapali kalir: bloom onu butun ekrana yayip goruntuyu beyaza boguyordu; hale yeterli
   scene.add(sky);
 
   const sun = new THREE.DirectionalLight(0xffe2bd, 2.6);

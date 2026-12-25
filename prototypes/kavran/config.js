@@ -50,6 +50,10 @@ export const TUNE = {
   // ---- harita ve tur ekleri ----
   archCount: t(7, 0, 14, 1), archPressure: t(30, 0, 60, 5), archSpeed: t(12, 0, 30, 2), crystalCount: t(26, 0, 60, 2), crystalPressure: t(18, 0, 50, 2), crystalRespawn: t(30, 5, 120, 5),
   nestCount: t(4, 0, 8, 1), nestSpawnEvery: t(16, 6, 40, 1), nestBonus: t(0.1, 0, 0.3, 0.01), cacheCount: t(8, 0, 14, 1), cacheTime: t(0.9, 0.3, 3, 0.1),
+  raceRadius: t(8, 4, 14, 0.5), raceGates: t(9, 4, 16, 1), raceGap: t(115, 60, 200, 5), raceStartTime: t(7, 3, 15, 0.5), raceGateTime: t(3.4, 1, 8, 0.2),
+  stormEvery: t(150, 40, 400, 10), stormTime: t(40, 10, 90, 5), stormFog: t(18, 1, 40, 1), stormSight: t(0.45, 0.1, 1, 0.05), stormPressure: t(5, 0, 20, 1),
+  meteorEvery: t(95, 30, 300, 5), meteorFall: t(6, 2, 12, 0.5), relicTime: t(75, 20, 180, 5), relicBonus: t(0.05, 0, 0.3, 0.01),
+  rockCount: t(14, 0, 30, 1), wallDist: t(13, 5, 30, 1), wallGain: t(9, 0, 30, 1), hitStop: t(0.07, 0, 0.15, 0.01),
   alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 
@@ -122,6 +126,8 @@ export const TEXT = {
   ring: 'AKIM', skim: 'SIYIRMA · basınç doluyor', slam: 'ÇARPMA DALGASI', shard: 'YANKI',
   arch: 'KEMER GEÇİŞİ', crystal: 'BASINÇ KRİSTALİ', cache: 'İkmal sandığını aç', cacheGot: 'İKMAL · zırh onarıldı, cephane doldu', nestDown: 'YUVA YIKILDI · hasar +%10',
   streak: 'SERİ', alarm: 'ALARM', elite: 'ZIRHLI BEKÇİ', melee: 'TEKME', perks: ['ŞARJÖR GENİŞLEDİ', 'BOOST UCUZLADI', 'KALKAN GÜÇLENDİ'],
+  race: 'YARIŞ', raceStart: 'Akım yarışı', raceGo: 'YARIŞ BAŞLADI', raceWon: 'YARIŞ TAMAM', raceLost: 'Süre doldu', storm: 'KUM FIRTINASI: görüş düştü, Bekçiler geç fark eder', stormEnd: 'Fırtına dindi',
+  meteor: 'GÖK TAŞI DÜŞÜYOR', relic: 'Kalıntı', relicGot: 'KALINTI: HASAR +%5', relicGone: 'Kalıntı söndü', wall: 'DUVAR SIYIRMA', endRaces: 'Yarış', endRelics: 'Kalıntı',
   endPoints: 'Toplam puan', endBest: 'En iyi', endNests: 'Yuva', endStreak: 'En uzun seri',
   endCores: 'Çekirdek', endScore: 'Puan', endTime: 'Süre', endKills: 'Bekçi', endDeaths: 'Ölüm', endRings: 'Akım halkası', endShards: 'Yankı',
   controls: [

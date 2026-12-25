@@ -15,6 +15,8 @@
 After play: "kafa yok ortada, animasoynalr kötü"
 After play: "gameplay, map, animasoyn, savaş kısımlarını daha da geliştirmeni istiyorum"
 
+After play: "haritayı zenginleştir, oynanışı zenginleştir. İnternette araştır bu oyun için neler güzel olur"
+
 ## Kaçın
 
 - Var olan bir oyunun adı, karakteri, sanatı, arayüzü ya da görünüşü (özellikle Anthem).
@@ -58,6 +60,7 @@ After play: "gameplay, map, animasoyn, savaş kısımlarını daha da geliştirm
 - [x] Animasyon: yerde dodge'da takla, tekme, yöne göre koşu, bakışı izleyen gövde, uçuşta toplanan kollar, asılıyken silah hazır
 - [x] Harita: yedi kaya kemeri (içinden uçunca basınç ve hız), iğne tarlaları, üç enkaz, dört harabe, basınç kristalleri, sekiz ikmal sandığı
 - [x] Oynanış: alarm seviyesi (1-5), çekirdek başına geliştirme, dört Bekçi yuvası (yıkınca hasar +%10), öldürme serisi, toplam puan ve en iyi puan
+- [x] Yaşayan dünya: üç akım yarışı (süreli kapı parkuru), kum fırtınası, düşen gök taşı ve kalıntısı, yüzen kayalar, duvar sıyırma, ağır vuruşta kısa duraksama
 
 ## Kapsam dışı
 

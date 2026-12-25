@@ -27,3 +27,13 @@ iteration_1:   # savas, animasyon, harita, oynanis; elle denetlendi (kanca ile)
     - gelistirmeler: sarjor 32>48, kalkan 100>150; alarm 2>3>4
   looked: ucus kol durusu, takla, kemer, yuva, harabe, enkaz, sonuc ekrani
   not_assessed: [gercek fare ve klavye, ses, tekme animasyonunun akiciligi, denge (zorluk)]
+
+iteration_2:   # yasayan dunya; elle denetlendi (kanca ile)
+  boots: pass
+  measured:
+    - yaris: baslangic halkasi > 9 kapi > tamam, puan eklendi
+    - gok tasi dustu, kalinti alindi: hasar 0>0.05, 3 Bekci geldi
+    - firtina: gorus carpani 0.73 (yari yolda), pus yogunlugu artti
+    - duvar siyirma: basinc 10>10.7 (0.1 sn)
+  looked: baslangic halkasi, yuzen kaya, gunese bakis (disk kapatilinca beyazlik gitti)
+  not_assessed: [gercek fare ve klavye, yaris suresinin dengesi, firtinanin tam yogunluktaki goruntusu, vurus duraksamasi hissi, ses]
