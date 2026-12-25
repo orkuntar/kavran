@@ -58,19 +58,23 @@ export function createArmor(G, assets, subdivLevels) {
   const attach = (b, child) => { const s = new V3(); b.getWorldScale(s); child.scale.setScalar(1 / s.x); b.add(child); return child; };
   const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
 
+  // Blender'da modellenen zirh parcalari (tools/armor_kit.py): kemiklere takilir
+  const kitSrc = assets.models.armor_kit.scene, kitMats = { Rust: mats.rust, Dark: mats.dark, Bone: mats.bone, Glow: glow };
+  const kit = (name, parent) => {
+    const o = kitSrc.getObjectByName(name).clone(true);
+    o.traverse((c) => { if (c.isMesh) { c.material = kitMats[c.material.name] || mats.dark; c.castShadow = c.material !== glow; c.frustumCulled = false; A.tris[1] += c.geometry.index.count / 3; } });
+    o.position.set(0, 0, 0); parent.add(o); return o;
+  };
   // ----- sirt paketi, cekirdek ve iki itici -----
   const pack = new THREE.Group(); pack.position.y = PACK_Y; // paket kurek kemigi hizasinda durur; basi arkadan kapatmaz
   attach(bone('Chest'), new THREE.Group()).add(pack);
-  mesh(new THREE.BoxGeometry(0.3, 0.34, 0.12), mats.dark, 0, 0.1, -0.17, pack);
-  mesh(new THREE.BoxGeometry(0.22, 0.07, 0.04), mats.rust, 0, 0.22, -0.24, pack);
-  const core = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 6), glow, 0, 0.1, -0.24, pack); core.rotation.x = Math.PI / 2; core.castShadow = false;
+  kit('Pack', pack);
+  kit('ChestPlate', attach(bone('Chest'), new THREE.Group()));
   A.pod = mesh(new THREE.BoxGeometry(0.1, 0.09, 0.18), mats.dark, 0.21, 0.2, -0.12, pack);
   const thrusters = [];
   for (const side of [1, -1]) {
     const t = new THREE.Group(); t.position.set(side * 0.13, 0.14, -0.25); t.rotation.z = side * 0.1; pack.add(t);
-    mesh(new THREE.CylinderGeometry(0.05, 0.062, 0.4, 14), mats.rust, 0, -0.12, 0, t);
-    mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.06, 14), mats.bone, 0, 0.1, 0, t);
-    mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.1, 14, 1, true), mats.dark, 0, -0.36, 0, t);
+    kit('Turbine', t);
     const flame = mesh(new THREE.CylinderGeometry(0.06, 0.004, 1, 14, 6, true).translate(0, -0.5, 0), flameMat, 0, -0.4, 0, t); flame.castShadow = false;
     const inner = mesh(new THREE.CylinderGeometry(0.03, 0.002, 1, 8, 1, true).translate(0, -0.5, 0), glow, 0, -0.4, 0, t); inner.castShadow = false;
     const tip = new THREE.Object3D(); tip.position.y = -0.5; t.add(tip);
@@ -79,28 +83,18 @@ export function createArmor(G, assets, subdivLevels) {
   // ----- acilir kanatlar: yerde sirta katli, ucusta iki yana acilir; uclarindan iz cikar -----
   const wings = [];
   {
-    const shape = new THREE.Shape(); shape.moveTo(0, -0.1); shape.lineTo(0.5, -0.07); shape.lineTo(1.05, 0.0); shape.lineTo(1.02, 0.03); shape.lineTo(0.45, 0.07); shape.lineTo(0, 0.12); shape.closePath();
-    const blade = new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011);
-    const edge = new THREE.BoxGeometry(1.0, 0.012, 0.03).translate(0.52, 0, 0);
     for (const side of [1, -1]) {
-      const pivot = new THREE.Group(); pivot.position.set(side * 0.15, 0.2, -0.2); pack.add(pivot);
-      const w = new THREE.Group(); w.scale.x = side; pivot.add(w);
-      const m = mesh(blade, wingMat, 0, 0, 0, w); m.rotation.x = Math.PI / 2; // kanat yuzeyi yatay
-      const e = mesh(edge, glow, 0, 0, 0.1, w); e.rotation.y = -0.08; e.castShadow = false;
-      const small = mesh(blade, wingMat, 0, -0.03, -0.06, w); small.rotation.x = Math.PI / 2; small.scale.set(0.55, 0.7, 1); small.rotation.z = -0.5;
-      const tip = new THREE.Object3D(); tip.position.set(1.03, 0, 0.02); w.add(tip);
+      const pivot = new THREE.Group(); pivot.position.set(side * 0.19, 0.2, -0.2); pack.add(pivot);
+      const w = new THREE.Group(); w.scale.x = side; pivot.add(w); kit('Wing', w);
+      const tip = new THREE.Object3D(); tip.position.set(1.05, -0.2, 0); w.add(tip);
       wings.push({ pivot, side, tip });
     }
   }
-  // gogus cekirdegi
-  { const c = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 6), glow, 0, 0.12, 0.125, pack); c.rotation.x = Math.PI / 2; c.castShadow = false; }
   // ----- omuz zirhlari ve antenler -----
   for (const side of ['L', 'R']) {
-    const b = bone('UpperArm.' + side); if (!b) continue;
-    const pad = mesh(new THREE.SphereGeometry(0.092, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.bone, 0, 0.03, 0, attach(b, new THREE.Group())); pad.scale.set(1.15, 1.25, 1.15);
+    for (const [b, part] of [['UpperArm.', 'Pauldron'], ['LowerArm.', 'Gauntlet'], ['UpperLeg.', 'Thigh'], ['LowerLeg.', 'Shin']]) { const bn = bone(b + side); if (bn) kit(part, attach(bn, new THREE.Group())); }
   }
-  const headGroup = attach(bone('Head'), new THREE.Group());
-  for (const side of [-1, 1]) { const an = mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.4, 6), mats.dark, side * 0.13, 0.3, -0.08, headGroup); an.rotation.set(-0.3, 0, -side * 0.2); }
+  kit('Helmet', attach(bone('Head'), new THREE.Group()));
 
   // ----- tufek: sag el; namlu ucu ve alev -----
   const gun = attach(bone('Wrist.R'), new THREE.Group()); gun.rotation.x = -Math.PI / 2;
@@ -166,7 +160,8 @@ export function createArmor(G, assets, subdivLevels) {
     // yerde dodge: govde kacis yonune doner ve takla atar
     const rolling = P.dodgeT > 0 && !flying && st !== 'hover';
     rollTurn = lerp(rollTurn, rolling ? -P.dodgeSide * Math.PI / 2 : 0, 1 - Math.exp(-dt * (rolling ? 30 : 14)));
-    A.group.rotation.y = P.yaw + rollTurn;
+    const stunt = P.stunt; // takla ve ters donus: govde halkayi kesintisiz doner
+    A.group.rotation.y = stunt ? stunt.yaw0 : P.yaw + rollTurn;
 
     // govde: ucusta yatay, asiliyken hafif egik
     flightBlend = lerp(flightBlend, flying ? 1 : 0, 1 - Math.exp(-dt * 7));
@@ -180,7 +175,8 @@ export function createArmor(G, assets, subdivLevels) {
     const squash = Math.sin(landK * Math.PI) * 0.16, stretch = st === 'boost' ? Math.min(1, P.stateTime * 6) * 0.05 : 0;
     tilt.scale.set(1 + squash * 0.5, 1 - squash + stretch, 1 + squash * 0.5);
     tilt.position.y = PIVOT - squash * 0.6 + (st === 'hover' ? Math.sin(G.time * 2.3) * 0.06 : 0);
-    tilt.rotation.set((Math.PI / 2 - pitch) * flightBlend + hoverLean, flying ? -P.bank * 1.15 - P.roll * Math.PI * 2 + sway : 0, flying ? 0 : lean + (st === 'hover' ? Math.sin(G.time * 1.4) * 0.03 : 0), 'XYZ');
+    const pitchV = stunt ? stunt.pitch0 + stunt.angle : pitch, u = stunt && stunt.type === 'flip' ? Math.max(0, (stunt.t / stunt.dur - 0.5) / 0.5) : 0, stuntRoll = u * u * (3 - 2 * u) * Math.PI;
+    tilt.rotation.set((Math.PI / 2 - pitchV) * flightBlend + hoverLean, flying ? -P.bank * (P.braking ? 1.5 : 1.15) - P.roll * Math.PI * 2 + sway + stuntRoll : 0, flying ? 0 : lean + (st === 'hover' ? Math.sin(G.time * 1.4) * 0.03 : 0), 'XYZ');
 
     // klip secimi
     const run = P.moving, shooting = P.firing > 0;
@@ -244,7 +240,7 @@ export function createArmor(G, assets, subdivLevels) {
     // kanatlar: ucusta acilir, boostta geriye suzulur
     wingOpen = lerp(wingOpen, flying ? 1 : st === 'hover' ? 0.45 : 0, 1 - Math.exp(-dt * 7));
     const sweepBack = st === 'boost' || st === 'dive' ? 0.75 : 0.25;
-    for (const w of wings) { w.pivot.rotation.z = w.side * lerp(-1.42, 0.06, wingOpen); w.pivot.rotation.y = w.side * lerp(0, sweepBack, wingOpen) ; w.pivot.scale.setScalar(0.55 + wingOpen * 0.45); }
+    for (const w of wings) { w.pivot.rotation.z = w.side * lerp(-1.5, 0.1 - sweepBack * 0.7 + (P.braking ? 0.3 : 0), wingOpen); w.pivot.rotation.x = P.braking ? -0.5 * wingOpen : 0; w.pivot.scale.setScalar(0.5 + wingOpen * 0.5); }
     // kenar isigi: basincla nefes alir, boostta parlar; darbede zirh parlar
     fxU.uRim.value = lerp(fxU.uRim.value, 0.35 + P.pressure / 100 * 0.35 + (st === 'boost' ? 0.9 : 0) + Math.sin(G.time * 2.4) * 0.08, 1 - Math.exp(-dt * 6));
     fxU.uFlash.value = Math.max(0, P.hurt) * 2.2;

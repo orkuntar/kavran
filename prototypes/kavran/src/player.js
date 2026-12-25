@@ -14,6 +14,7 @@ export function createPlayer(G) {
     pos: new V3(), vel: new V3(), dir: new V3(0, 0, 1), yaw: 0, state: 'ground', stateTime: 0,
     pressure: 100, shield: 0, armor: 0, grounded: true, agl: 0, speed: 0, bank: 0, thrust: 0, boostLocked: false,
     aiming: false, firing: 0, recoil: 0, flash: 0, hurt: 0, iframe: 0, dodgeT: 0, dodgeSide: 0, dodgeCool: 0, perfect: false, roll: 0,
+    stunt: null, stuntCool: 0, stuntDone: null, braking: false, brakeTurned: 0, sling: 0, chain: 0, chainT: 0, bestChain: 0,
     stun: 0, deadT: 0, meleeT: 0, airTime: 0, groundTime: 0, shieldWait: 0, slammed: false, moving: 0, interacting: false,
     lastPoi: POIS[0], stats: { deaths: 0 },
   };
@@ -27,7 +28,7 @@ export function createPlayer(G) {
 
   P.reset = () => {
     P.shield = tune.shield; P.armor = tune.armor; P.pressure = 100; P.boostLocked = false; P.vel.set(0, 0, 0); P.meleeT = 0;
-    P.stun = 0; P.iframe = 0; P.dodgeT = 0; P.hurt = 0; P.stats.deaths = 0; P.lastPoi = POIS[0];
+    P.stunt = null; P.chain = 0; P.chainT = 0; P.bestChain = 0; P.sling = 0; P.braking = false; P.stun = 0; P.iframe = 0; P.dodgeT = 0; P.hurt = 0; P.stats.deaths = 0; P.lastPoi = POIS[0];
   };
   P.place = (x, z, yaw = 0) => { P.pos.set(x, T.groundAt(x, z), z); P.vel.set(0, 0, 0); P.yaw = yaw; P.grounded = true; P.setState('ground'); };
   P.startEntry = () => {
@@ -64,11 +65,39 @@ export function createPlayer(G) {
   }
 
   // ---------- dodge ----------
+  // ---------- akrobasi: takla (tam halka), ters donus (yarim halka), zincir ----------
+  const stuntAxis = new THREE.Vector3(), stuntQ = new THREE.Quaternion();
+  P.trick = (name, pts) => {
+    P.chain = P.chainT > 0 ? P.chain + 1 : 1; P.chainT = tune.chainTime; P.bestChain = Math.max(P.bestChain, P.chain);
+    P.pressure = Math.min(100, P.pressure + tune.chainPressure * Math.min(6, P.chain)); P.boostLocked = false;
+    G.round.addPoints(pts * P.chain); G.hud.toast(name, 'gold'); if (P.chain > 1) G.hud.combo(P.chain, TEXT.stunt);
+  };
+  function startStunt(type) {
+    if (P.stunt || P.stuntCool > 0 || P.pressure < tune.stuntCost || P.state === 'glide') return;
+    P.pressure -= tune.stuntCost; G.rig.right(stuntAxis);
+    P.stunt = { type, t: 0, dur: type === 'loop' ? tune.loopTime : tune.flipTime, angle: 0, total: type === 'loop' ? Math.PI * 2 : Math.PI, yaw0: P.yaw, pitch0: Math.asin(clamp(P.dir.y, -1, 1)) };
+    P.iframe = Math.max(P.iframe, P.stunt.dur); P.speed = Math.max(P.speed, tune.cruiseSpeed + 4); G.audio.dodge();
+  }
+  function stepStunt(h) {
+    const s = P.stunt, k = Math.min(h, s.dur - s.t) / s.dur, d = s.total * k; s.t += h; s.angle += d;
+    P.dir.applyQuaternion(stuntQ.setFromAxisAngle(stuntAxis, d)).normalize();
+    if (s.type === 'flip') G.rig.yaw += Math.PI * k; // kamera da arkaya doner
+    P.vel.copy(P.dir).multiplyScalar(P.speed); P.pos.addScaledVector(P.vel, h); P.moving = 1; P.bank = approach(P.bank, 0, 6, h);
+    const c = pushOutOfColliders(); if (c) { P.stunt = null; crash(c); return; }
+    const ground = T.groundAt(P.pos.x, P.pos.z) + FLY_CLEAR; if (P.pos.y < ground) P.pos.y = ground;
+    if (s.t >= s.dur) {
+      P.stunt = null; P.stuntCool = tune.stuntCooldown; P.yaw = Math.atan2(P.dir.x, P.dir.z);
+      if (s.type === 'loop') { P.speed = Math.min(tune.diveSpeed, P.speed + 10); P.trick(TEXT.trickLoop, 120); } else { G.rig.pitch = Math.asin(clamp(P.dir.y, -1, 1)); P.trick(TEXT.trickFlip, 100); }
+      P.stuntDone = s.type;
+    }
+  }
+
   function tryDodge(side) {
     if (P.dodgeCool > 0 || P.pressure < tune.dodgeCost || P.stun > 0) return;
     P.pressure -= tune.dodgeCost; P.dodgeT = tune.dodgeTime; P.dodgeSide = side; P.dodgeCool = tune.dodgeCooldown; P.iframe = tune.dodgeIframe; P.perfect = false;
     if (P.flying()) dodgeDir.set(-P.dir.z, 0, P.dir.x).normalize().multiplyScalar(side); else G.rig.right(dodgeDir).multiplyScalar(side);
     G.audio.dodge(); G.fx.ring(P.center(tmp), 1.6, 0.25, dodgeDir, 0x8fdcff);
+    if (P.flying()) P.trick(TEXT.trickRoll, 60);
   }
 
   // ---------- yer ----------
@@ -131,10 +160,16 @@ export function createPlayer(G) {
   // ---------- seyir, boost, dalis, suzulme ----------
   function stepFlight(h) {
     const I = G.input, gliding = P.state === 'glide';
+    if (P.stunt) { stepStunt(h); return; }
+    if (I.take('loop')) startStunt('loop'); else if (I.take('flip')) startStunt('flip');
+    if (P.stunt) { stepStunt(h); return; }
+    // hava freni: geri tusu basiliyken yavaslar, cok daha keskin doner
+    const wasBraking = P.braking; P.braking = !gliding && I.held('back');
+    if (P.braking) P.brakeTurned += Math.abs(P.bank) * h; else { if (wasBraking && P.brakeTurned > 0.45) P.trick(TEXT.trickBrake, 50); P.brakeTurned = 0; }
     G.rig.forward(goal);
     if (gliding) { goal.y = Math.min(goal.y, -0.25); goal.normalize(); }
     // yon, bakis yonune sinirli hizla doner
-    const turnRate = (P.state === 'dive' ? tune.diveTurn : tune.cruiseTurn) * DEG * h, angle = P.dir.angleTo(goal);
+    const turnRate = (P.state === 'dive' ? tune.diveTurn : tune.cruiseTurn) * (P.braking ? tune.brakeTurn : 1) * DEG * h, angle = P.dir.angleTo(goal);
     const yawBefore = Math.atan2(P.dir.x, P.dir.z);
     if (angle > 1e-4) { P.dir.lerp(goal, Math.min(1, turnRate / angle)).normalize(); }
     let yawDelta = Math.atan2(P.dir.x, P.dir.z) - yawBefore; if (yawDelta > Math.PI) yawDelta -= 2 * Math.PI; else if (yawDelta < -Math.PI) yawDelta += 2 * Math.PI;
@@ -147,19 +182,23 @@ export function createPlayer(G) {
       target = tune.glideSpeed; P.pressure = Math.min(100, P.pressure + 4 * h);
       if (P.pressure > 20 && I.take('cruise')) P.setState('cruise');
     } else {
-      const pitchDeg = Math.asin(clamp(P.dir.y, -1, 1)) / DEG;
+      const pitchDeg = Math.asin(clamp(P.dir.y, -1, 1)) / DEG, was = P.state;
       if (I.held('dive') && pitchDeg < tune.divePitch) P.setState('dive');
       else if (I.held('jump') && !P.boostLocked && P.pressure > 0) P.setState('boost');
       else P.setState('cruise');
+      // sapan cikisi: hizli dalistan cikinca hiz bir sure korunur
+      if (was === 'dive' && P.state !== 'dive' && P.speed > tune.diveSpeed * 0.82) { P.sling = tune.slingTime; P.trick(TEXT.trickSling, 80); P.stuntDone = 'sling'; }
       if (P.state === 'dive') { target = tune.diveSpeed; P.pressure = Math.min(100, P.pressure + tune.diveGain * h); }
       else if (P.state === 'boost') { target = tune.boostSpeed; P.pressure -= tune.boostCost * (G.round.perks >= 2 ? tune.perkBoost : 1) * h; }
       else P.pressure -= tune.cruiseCost * h;
       target -= P.dir.y * 14; // tirmanis yavaslatir, alcalma hizlandirir
+      if (P.braking) target *= tune.brakeSpeed;
       if (P.pressure <= 0) { P.pressure = 0; if (P.state === 'boost') P.boostLocked = true; P.setState('glide'); G.hud.toast(TEXT.states.glide, 'bad'); }
       if (P.boostLocked && P.pressure >= tune.boostUnlock) P.boostLocked = false;
       if (I.take('cruise')) { P.vel.copy(P.dir).multiplyScalar(P.speed); P.setState('hover'); return; }
     }
-    P.speed = approach(P.speed, target, P.speed > target ? tune.cruiseAccel * 0.6 : tune.cruiseAccel, h);
+    if (P.sling > 0) P.sling -= h;
+    P.speed = approach(P.speed, target, P.speed > target ? tune.cruiseAccel * (P.braking ? 2.4 : P.sling > 0 ? 0.12 : 0.6) : tune.cruiseAccel, h);
     P.vel.copy(P.dir).multiplyScalar(P.speed); if (gliding) P.vel.y -= tune.glideSink;
     P.pos.addScaledVector(P.vel, h);
     P.moving = 1;
@@ -201,7 +240,9 @@ export function createPlayer(G) {
 
   // ---------- adim ----------
   P.step = (h) => {
-    P.stateTime += h; P.meleeT -= h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
+    P.stateTime += h; P.stuntCool -= h; if (P.chainT > 0) { P.chainT -= h; if (P.chainT <= 0) P.chain = 0; }
+    if (!P.flying()) { P.stunt = null; P.braking = false; P.sling = 0; }
+    P.meleeT -= h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
     if (P.state === 'dead') { P.deadT -= h; if (P.deadT <= 0) respawn(); return; }
     P.agl = P.pos.y - T.groundAt(P.pos.x, P.pos.z);
     P.aiming = G.input.held('aim') && !P.flying() && P.state !== 'entry';

@@ -6,7 +6,7 @@ const TEXTURES = {
   rockD: ['cliff_side_diff_2k.jpg', true], rockN: ['cliff_side_nor_gl_2k.jpg', false], rockM: ['cliff_side_arm_2k.jpg', false],
   sandD: ['sandy_gravel_02_diff_2k.jpg', true], sandN: ['sandy_gravel_02_nor_gl_2k.jpg', false], sandM: ['sandy_gravel_02_arm_2k.jpg', false],
 };
-const MODELS = ['armor', 'rifle', 'kazici', 'siper', 'sapan', 'caylak'];
+const MODELS = ['armor', 'armor_kit', 'rifle', 'kazici', 'siper', 'sapan', 'caylak'];
 
 export function loadAssets(onProgress) {
   const manager = new THREE.LoadingManager();

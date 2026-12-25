@@ -71,9 +71,10 @@ async function boot() {
   loadFill.style.width = '100%';
 
   // ----- son isleme -----
-  const composer = new EffectComposer(renderer);
+  // kenar yumusatma: ara hedef 4 ornekli
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: tier().scale >= 1 ? 4 : 0 }));
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.6); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.55, 1.35); composer.addPass(bloom);
   const speedPass = new ShaderPass(SpeedShader); composer.addPass(speedPass);
   composer.addPass(new OutputPass());
   G.suit = createSuit(G); G.suit.attach(speedPass);

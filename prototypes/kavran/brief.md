@@ -19,6 +19,8 @@ After play: "haritayı zenginleştir, oynanışı zenginleştir. İnternette ara
 
 After play: "karakterimizi nolur daha profesyonel yap böyle animasyon mu olur? VFX, shader bunlar nerde"
 
+After play: "AAA kalitesinde grafik kalitesi istiyorum gerekirse blenderda modelle, VFX ve efektler çok kötü zenginleştir, uçuşu akrobatikleştir zenginleştir"
+
 ## Kaçın
 
 - Var olan bir oyunun adı, karakteri, sanatı, arayüzü ya da görünüşü (özellikle Anthem).
@@ -64,6 +66,9 @@ After play: "karakterimizi nolur daha profesyonel yap böyle animasyon mu olur? 
 - [x] Oynanış: alarm seviyesi (1-5), çekirdek başına geliştirme, dört Bekçi yuvası (yıkınca hasar +%10), öldürme serisi, toplam puan ve en iyi puan
 - [x] Yaşayan dünya: üç akım yarışı (süreli kapı parkuru), kum fırtınası, düşen gök taşı ve kalıntısı, yüzen kayalar, duvar sıyırma, ağır vuruşta kısa duraksama
 - [x] Zırh görünümü: açılır kanatlar, kanat ucu izleri, alev shader'ı, kenar ışığı ve darbe parlaması, petek kalkan, hız konisi, ekran hız efekti, iniş ezilmesi ve asılı süzülme
+- [x] Blender'da modellenen zırh parçaları: kask, göğüs plakası, omuzluk, kolluk, bacak zırhı, sırt paketi, türbin, kanat
+- [x] Akrobasi: Z takla, X ters dönüş, S hava freni ve keskin dönüş, sapan çıkışı, akrobasi zinciri
+- [x] Görüntü: kenar yumuşatma, keskinleştirme, renk düzeltme, şok dalgası bükülmesi, itici korları, kanat buharı, hız taneleri, alçak uçuş izi
 
 ## Kapsam dışı
 

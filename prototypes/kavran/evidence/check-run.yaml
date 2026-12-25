@@ -42,3 +42,12 @@ iteration_3:   # zirh gorunumu: animasyon, VFX, shader; elle denetlendi
   boots: pass
   looked: seyir (kanatlar acik), boost (izler, hiz efekti), asili durus, kalkan kabugu, yandan boost durusu
   not_assessed: [gercek fare ve klavye, hiz konisi, inis ezilmesi, dusuk kalite ayari, kare hizi (pano 16 fps veriyor; gecis kapaliyken de ayni)]
+
+iteration_4:   # Blender zirh parcalari, akrobasi, goruntu ve efektler; elle denetlendi
+  boots: pass
+  measured:
+    - takla: 1.15 sn'de tam halka, yon ayni, hiz 40>50
+    - ters donus: kamera ve yon 180 derece dondu
+    - hava freni: hiz 43>21; zincir 2-4'e cikti, puan eklendi
+  looked: zirh onden ve arkadan (yerde), seyir, boost, takla ortasi, patlama
+  not_assessed: [gercek fare ve klavye, sapan cikisi, kare hizi (pano 16-22 fps), dusuk kalite ayari, ters donusun goruntusu, bacak zirhinin her animasyonda oturusu]

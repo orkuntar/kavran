@@ -54,6 +54,8 @@ export const TUNE = {
   stormEvery: t(150, 40, 400, 10), stormTime: t(40, 10, 90, 5), stormFog: t(18, 1, 40, 1), stormSight: t(0.45, 0.1, 1, 0.05), stormPressure: t(5, 0, 20, 1),
   meteorEvery: t(95, 30, 300, 5), meteorFall: t(6, 2, 12, 0.5), relicTime: t(75, 20, 180, 5), relicBonus: t(0.05, 0, 0.3, 0.01),
   rockCount: t(14, 0, 30, 1), wallDist: t(13, 5, 30, 1), wallGain: t(9, 0, 30, 1), hitStop: t(0.07, 0, 0.15, 0.01),
+  loopTime: t(1.15, 0.6, 2.5, 0.05), flipTime: t(0.8, 0.4, 2, 0.05), stuntCost: t(10, 0, 30, 1), stuntCooldown: t(0.4, 0, 2, 0.05), brakeSpeed: t(0.5, 0.2, 1, 0.05), brakeTurn: t(2.3, 1, 4, 0.1),
+  slingTime: t(1.8, 0, 4, 0.1), chainTime: t(5, 2, 10, 0.5), chainPressure: t(4, 0, 12, 1),
   alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 
@@ -88,7 +90,7 @@ export const TIERS = {
 
 export const KEYS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dive: 'KeyC', cruise: 'ShiftLeft',
-  dodgeL: 'KeyQ', dodgeR: 'KeyE', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyM', melee: 'KeyV',
+  dodgeL: 'KeyQ', dodgeR: 'KeyE', loop: 'KeyZ', flip: 'KeyX', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyM', melee: 'KeyV',
   weapon1: 'Digit1', weapon2: 'Digit2', fire: 'Mouse0', aim: 'Mouse2', pause: 'Escape',
 };
 
@@ -128,11 +130,12 @@ export const TEXT = {
   streak: 'SERİ', alarm: 'ALARM', elite: 'ZIRHLI BEKÇİ', melee: 'TEKME', perks: ['ŞARJÖR GENİŞLEDİ', 'BOOST UCUZLADI', 'KALKAN GÜÇLENDİ'],
   race: 'YARIŞ', raceStart: 'Akım yarışı', raceGo: 'YARIŞ BAŞLADI', raceWon: 'YARIŞ TAMAM', raceLost: 'Süre doldu', storm: 'KUM FIRTINASI: görüş düştü, Bekçiler geç fark eder', stormEnd: 'Fırtına dindi',
   meteor: 'GÖK TAŞI DÜŞÜYOR', relic: 'Kalıntı', relicGot: 'KALINTI: HASAR +%5', relicGone: 'Kalıntı söndü', wall: 'DUVAR SIYIRMA', endRaces: 'Yarış', endRelics: 'Kalıntı',
+  stunt: 'AKROBASİ', trickRoll: 'VARİL', trickLoop: 'TAKLA', trickFlip: 'TERS DÖNÜŞ', trickSling: 'SAPAN ÇIKIŞI', trickBrake: 'KESKİN DÖNÜŞ', endStunts: 'En uzun akrobasi zinciri',
   endPoints: 'Toplam puan', endBest: 'En iyi', endNests: 'Yuva', endStreak: 'En uzun seri',
   endCores: 'Çekirdek', endScore: 'Puan', endTime: 'Süre', endKills: 'Bekçi', endDeaths: 'Ölüm', endRings: 'Akım halkası', endShards: 'Yankı',
   controls: [
     ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Zıpla · havada asılı kal ve yüksel · seyirde boost'],
-    ['Shift', 'Seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge'],
+    ['Shift', 'Seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge · uçarken varil dönüşü'], ['Z', 'Uçarken takla (dikey halka)'], ['X', 'Uçarken ters dönüş (yarım halka, 180°)'], ['S', 'Uçarken hava freni: keskin dönüş'],
     ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2', 'Tüfek / bomba atar'], ['F', 'Omuz füzesi'], ['V', 'Yakın dövüş tekmesi'], ['R', 'Şarjör'],
     ['G', 'Etkileşim (basılı tut)'], ['H', 'Kamerayı karşı omuza al'], ['M', 'Sesi kapat'], ['Esc', 'Duraklat'],
   ],
