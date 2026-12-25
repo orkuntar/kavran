@@ -21,6 +21,8 @@ After play: "karakterimizi nolur daha profesyonel yap böyle animasyon mu olur? 
 
 After play: "AAA kalitesinde grafik kalitesi istiyorum gerekirse blenderda modelle, VFX ve efektler çok kötü zenginleştir, uçuşu akrobatikleştir zenginleştir"
 
+After play: "oyun güzel hava süzülürken q ve e dodge animasoynlarını ekle, mapi doldur çok boş gözüküyor"
+
 ## Kaçın
 
 - Var olan bir oyunun adı, karakteri, sanatı, arayüzü ya da görünüşü (özellikle Anthem).
@@ -69,6 +71,8 @@ After play: "AAA kalitesinde grafik kalitesi istiyorum gerekirse blenderda model
 - [x] Blender'da modellenen zırh parçaları: kask, göğüs plakası, omuzluk, kolluk, bacak zırhı, sırt paketi, türbin, kanat
 - [x] Akrobasi: Z takla, X ters dönüş, S hava freni ve keskin dönüş, sapan çıkışı, akrobasi zinciri
 - [x] Görüntü: kenar yumuşatma, keskinleştirme, renk düzeltme, şok dalgası bükülmesi, itici korları, kanat buharı, hız taneleri, alçak uçuş izi
+- [x] Havada asılıyken Q/E dodge: toplanıp yana tam tur, kanatlar açılır, iz bırakır
+- [x] Harita dolgusu: ot öbekleri, çalılar, çam koruları, kuru ağaçlar, kaya sütunları, taşlar, sazlar, dönen rüzgâr direkleri
 
 ## Kapsam dışı
 

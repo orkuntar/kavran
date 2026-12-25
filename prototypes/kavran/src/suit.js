@@ -87,7 +87,7 @@ export function createSuit(G) {
   S.update = (dt, time) => {
     const P = G.player, A = G.armor, st = P.state, flying = P.flying(), center = P.center(tmp);
     // izler
-    const trailOn = flying && st !== 'glide', width = 0.05 + clamp((P.speed - 30) / 40, 0, 1) * 0.07;
+    const airDodge = P.dodgeT > 0 && (flying || st === 'hover'), trailOn = (flying && st !== 'glide') || airDodge, width = 0.05 + clamp((P.speed - 30) / 40, 0, 1) * 0.07;
     ribbons.forEach((r, i) => {
       A.wingTip(i, a);
       if (!r.live || !trailOn) for (const p of r.pts) p.copy(a); // kapaliyken iz birikmesin
@@ -108,7 +108,7 @@ export function createSuit(G) {
         r.pos.set([p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z], k * 6);
       }
       r.geo.attributes.position.needsUpdate = true;
-      r.mat.uniforms.uAlpha.value = lerp(r.mat.uniforms.uAlpha.value, trailOn ? (st === 'boost' ? 0.7 : 0.4) : 0, 1 - Math.exp(-dt * 6));
+      r.mat.uniforms.uAlpha.value = lerp(r.mat.uniforms.uAlpha.value, trailOn ? (st === 'boost' || airDodge ? 0.8 : 0.4) : 0, 1 - Math.exp(-dt * 6));
       r.mesh.visible = r.mat.uniforms.uAlpha.value > 0.01;
     });
     // hiz: boostta ve dalista tam
@@ -161,6 +161,7 @@ export function createSuit(G) {
         for (const sd of [-1, 1]) G.fx.dust(P.pos.x + rightDir.x * sd * (1.5 + Math.random() * 2), P.pos.y - P.agl, P.pos.z + rightDir.z * sd * (1.5 + Math.random() * 2), 2.2 + Math.random(), water);
       }
     }
+    if (airDodge) for (let i = 0; i < 2; i++) { A.wingTip(i, a); G.fx.puff(a, 1, 0.3, [0.92, 0.96, 1], 0.16, 0.05, 0.15); A.thrusterPos(i, a); G.fx.trail(a, b.set(0, -6, 0), [0.5, 0.8, 1], 0.3, 0.25); }
     if (P.stuntDone) { S.shock(center, P.stuntDone === 'sling' ? 1 : 0.6); G.fx.ring(center.clone(), 4, 0.35, P.dir.clone(), 0xbfe8ff); G.fx.sparks(center, 12, [0.6, 0.9, 1], 14, 0.4, 0); P.stuntDone = null; }
     // sok dalgalarini ekrana tasi
     waves.forEach((w, i) => {

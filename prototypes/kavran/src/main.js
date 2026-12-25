@@ -22,6 +22,7 @@ import { createEnemies } from './enemies.js';
 import { createRound } from './round.js';
 import { createExtras } from './extras.js';
 import { createWorld } from './world.js';
+import { createFlora } from './flora.js';
 import { createHud } from './hud.js';
 import { createUi } from './ui.js';
 
@@ -59,6 +60,7 @@ async function boot() {
   G.rig = createCameraRig(G);
   G.fx = createFx(G, tier().particles);
   G.scenery = createScenery(G, tier().shadow > 0);
+  G.flora = createFlora(G, tier().shadow > 0, tier().particles);
   G.player = createPlayer(G);
   G.armor = createArmor(G, assets, tier().subdiv); scene.add(G.armor.group);
   G.weapons = createWeapons(G);
@@ -103,7 +105,7 @@ async function boot() {
       G.rig.frame(orbitFrom.set(p.x + Math.cos(a) * 95, p.y + 34, p.z + Math.sin(a) * 95), orbitTo.set(p.x, p.y + 10, p.z), 55);
     } else if (G.freeCam) { const c = G.freeCam; G.rig.frame(orbitFrom.set(P.pos.x + c[0], P.pos.y + c[1], P.pos.z + c[2]), orbitTo.set(P.pos.x, P.pos.y + (c[3] ?? 1), P.pos.z), 40); } // denetim icin serbest kamera
     else G.rig.update(dt);
-    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.fx.update(dt); }
+    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.flora.update(dt, G.time); G.fx.update(dt); }
     G.sky.update(dt, G.time, P.center(focus), camera);
     if (G.mode === 'play' || G.mode === 'end') G.hud.update(dt);
     G.audio.update(dt);

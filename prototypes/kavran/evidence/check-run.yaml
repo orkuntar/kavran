@@ -51,3 +51,8 @@ iteration_4:   # Blender zirh parcalari, akrobasi, goruntu ve efektler; elle den
     - hava freni: hiz 43>21; zincir 2-4'e cikti, puan eklendi
   looked: zirh onden ve arkadan (yerde), seyir, boost, takla ortasi, patlama
   not_assessed: [gercek fare ve klavye, sapan cikisi, kare hizi (pano 16-22 fps), dusuk kalite ayari, ters donusun goruntusu, bacak zirhinin her animasyonda oturusu]
+
+iteration_5:   # havada dodge animasyonu, harita dolgusu; elle denetlendi
+  boots: pass
+  looked: yuksekten harita, yerden duzluk (kaya sutunlari, camlar, calilar), asiliyken dodge ortasi
+  not_assessed: [gercek fare ve klavye, kare hizi (ot ve agac sayisi artti), ot obeklerinin yakindan gorunusu, ruzgar direkleri, dusuk kalite ayari]

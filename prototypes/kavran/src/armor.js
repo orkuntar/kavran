@@ -175,8 +175,9 @@ export function createArmor(G, assets, subdivLevels) {
     const squash = Math.sin(landK * Math.PI) * 0.16, stretch = st === 'boost' ? Math.min(1, P.stateTime * 6) * 0.05 : 0;
     tilt.scale.set(1 + squash * 0.5, 1 - squash + stretch, 1 + squash * 0.5);
     tilt.position.y = PIVOT - squash * 0.6 + (st === 'hover' ? Math.sin(G.time * 2.3) * 0.06 : 0);
+    const rp = Math.abs(P.roll), airRoll = st === 'hover' && P.dodgeT > 0 ? -Math.sign(P.roll) * rp * rp * (3 - 2 * rp) * Math.PI * 2 : 0; // asiliyken dodge: yumusak baslayip biten yan tur
     const pitchV = stunt ? stunt.pitch0 + stunt.angle : pitch, u = stunt && stunt.type === 'flip' ? Math.max(0, (stunt.t / stunt.dur - 0.5) / 0.5) : 0, stuntRoll = u * u * (3 - 2 * u) * Math.PI;
-    tilt.rotation.set((Math.PI / 2 - pitchV) * flightBlend + hoverLean, flying ? -P.bank * (P.braking ? 1.5 : 1.15) - P.roll * Math.PI * 2 + sway + stuntRoll : 0, flying ? 0 : lean + (st === 'hover' ? Math.sin(G.time * 1.4) * 0.03 : 0), 'XYZ');
+    tilt.rotation.set((Math.PI / 2 - pitchV) * flightBlend + hoverLean, flying ? -P.bank * (P.braking ? 1.5 : 1.15) - P.roll * Math.PI * 2 + sway + stuntRoll : 0, flying ? 0 : lean * (airRoll ? 0 : 1) + airRoll + (st === 'hover' ? Math.sin(G.time * 1.4) * 0.03 : 0), 'XYZ');
 
     // klip secimi
     const run = P.moving, shooting = P.firing > 0;
@@ -185,6 +186,7 @@ export function createArmor(G, assets, subdivLevels) {
     else if (flying) play('Walk', 0.35, 1, FLIGHT_FRAMES[st] ?? 0.2);
     else if (rolling) play('Roll', 0.05, ROLL_RATE);
     else if (P.meleeT > 0) play('Kick_Right', 0.06, 1.9);
+    else if (st === 'hover' && P.dodgeT > 0) play('Roll', 0.05, ROLL_RATE); // havada dodge: toplanip yana dogru tam tur
     else if (st === 'hover') play('Idle_Gun_Pointing', 0.25, 0.6); // asiliyken silah hazir, govde egik
     else if (!P.grounded) play('Run', 0.2, 1, P.vel.y > 0 ? 0.2 : 0.55); // ziplama ve dusus: kosu klibinden kareler
     else if (P.hurt > 0) play('HitRecieve', 0.06);
@@ -238,7 +240,7 @@ export function createArmor(G, assets, subdivLevels) {
     }
     flameMat.uniforms.uTime.value = G.time; flameMat.uniforms.uPower.value = P.thrust * (st === 'boost' ? 1.6 : 1);
     // kanatlar: ucusta acilir, boostta geriye suzulur
-    wingOpen = lerp(wingOpen, flying ? 1 : st === 'hover' ? 0.45 : 0, 1 - Math.exp(-dt * 7));
+    wingOpen = lerp(wingOpen, flying || (st === 'hover' && P.dodgeT > 0) ? 1 : st === 'hover' ? 0.45 : 0, 1 - Math.exp(-dt * 7));
     const sweepBack = st === 'boost' || st === 'dive' ? 0.75 : 0.25;
     for (const w of wings) { w.pivot.rotation.z = w.side * lerp(-1.5, 0.1 - sweepBack * 0.7 + (P.braking ? 0.3 : 0), wingOpen); w.pivot.rotation.x = P.braking ? -0.5 * wingOpen : 0; w.pivot.scale.setScalar(0.5 + wingOpen * 0.5); }
     // kenar isigi: basincla nefes alir, boostta parlar; darbede zirh parlar
