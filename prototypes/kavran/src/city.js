@@ -1,6 +1,7 @@
 // KAVRAN - sehir: yikilabilir binalar, lambalar, agaclar; sokaklarda yuruyen yayalar ve giden araclar.
 // Hedefler (yaya, arac) silahlarin bekledigi arayuzu tasir: list, damage, area. Dusman yoktur; serbest dolasim.
 import * as THREE from 'three';
+import { DestructibleMesh, FractureOptions } from '../vendor/three-pinata.es.js'; // MIT, govdeyi parcalara boler
 import { tune, TEXT, POIS } from '../config.js';
 import { rng, smooth, clamp, GROUND, CITY, PITCH, ROAD } from './terrain.js';
 
@@ -31,20 +32,24 @@ export function createCity(G, shadows, quality = 1) {
   // cephe: fotograf dokusu (ambientCG, CC0); kat ve pencere araligi dokunun kendi olcusune oturtulur.
   // isabet: bina basina bes delik tutulur; delikten icerideki katlar, bolme duvarlari ve doseme kesitleri gorunur.
   const FAC = [
-    { id: 'facade018a', rows: 6, cols: 6, bay: 3.6, glassAll: 0 }, { id: 'facade020a', rows: 6, cols: 6, bay: 3.6, glassAll: 0 },
-    { id: 'facade006', rows: 8, cols: 14, bay: 2, glassAll: 0 }, { id: 'facade001', rows: 10, cols: 16, bay: 1.6, glassAll: 0 },
-    { id: 'facade021a', rows: 20, cols: 16, bay: 1.8, glassAll: 1 }, { id: 'facade023a', rows: 8, cols: 16, bay: 1.8, glassAll: 1 },
+    { id: 'facade018a', rows: 6, cols: 6, bay: 3.6, glassAll: 0, cell: [0.5, 0.24] }, { id: 'facade020a', rows: 6, cols: 6, bay: 3.6, glassAll: 0, cell: [0.5, 0.24] },
+    { id: 'facade006', rows: 8, cols: 14, bay: 2, glassAll: 0, cell: [1, 0.6] }, { id: 'facade001', rows: 10, cols: 16, bay: 1.6, glassAll: 0, cell: [0.8, 0.9] },
+    { id: 'facade021a', rows: 20, cols: 16, bay: 1.8, glassAll: 1, cell: [0.9, 0.9] }, { id: 'facade023a', rows: 8, cols: 16, bay: 1.8, glassAll: 1, cell: [0.9, 0.9] },
   ];
-  const FLOOR = 3.6, NH = 5, uTime = { value: 0 };
+  const FLOOR = 3.6, uTime = { value: 0 }, BRICKY = (k) => k < 2;
+  // hasar haritasi: her hasarli govdeye 1 m cozunurlukte bir karo; mermi ve patlama buraya boyanir, cephe tugla tugla acilir
+  const DS = 2048, dmgData = new Uint8Array(DS * DS), dmgTex = new THREE.DataTexture(dmgData, DS, DS, THREE.RedFormat);
+  dmgTex.magFilter = dmgTex.minFilter = THREE.LinearFilter; dmgTex.needsUpdate = true;
+  const uDmg = { value: dmgTex }; let shelfX = 1, shelfY = 1, shelfH = 0, dmgDirty = false;
   function facadeMat(f) {
     const tx = G.assets.textures.facade[f.id];
     const m = new THREE.MeshStandardMaterial({ map: tx.color, normalMap: tx.normal, roughnessMap: tx.rough, metalnessMap: tx.metal, roughness: 1, metalness: 1, envMapIntensity: 1.25 });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uNight, uTime, uTile: { value: new THREE.Vector4(f.rows, f.cols, FLOOR, f.bay) }, uGlassAll: { value: f.glassAll } });
+      Object.assign(sh.uniforms, { uNight, uTime, uDmg, uCell: { value: new THREE.Vector2(f.cell[0], f.cell[1]) }, uTile: { value: new THREE.Vector4(f.rows, f.cols, FLOOR, f.bay) }, uGlassAll: { value: f.glassAll } });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
-          attribute vec4 aInfo, aH0, aH1, aH2, aH3, aH4; uniform vec4 uTile;
-          flat varying vec4 vInfo, vH0, vH1, vH2, vH3, vH4; flat varying vec3 vSize; varying vec3 vLm, vLN, vWP;`)
+          attribute vec4 aInfo, aTile; uniform vec4 uTile;
+          flat varying vec4 vInfo, vTile; flat varying vec3 vSize; varying vec3 vLm, vLN, vWP;`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>
           vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
           float kvSu = abs(normal.x) > 0.5 ? vSize.z : vSize.x;
@@ -53,27 +58,32 @@ export function createCity(G, shadows, quality = 1) {
           vec2 kvUv = abs(normal.y) > 0.5 ? vec2(0.01) : uv * kvRep + kvOff;
           vMapUv = kvUv; vNormalMapUv = kvUv; vRoughnessMapUv = kvUv; vMetalnessMapUv = kvUv;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vInfo = aInfo; vH0 = aH0; vH1 = aH1; vH2 = aH2; vH3 = aH3; vH4 = aH4; vLN = normal; vLm = position * vSize;
+          vInfo = aInfo; vTile = aTile; vLN = normal; vLm = position * vSize;
           vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          flat varying vec4 vInfo, vH0, vH1, vH2, vH3, vH4; flat varying vec3 vSize; varying vec3 vLm, vLN, vWP;
-          uniform vec4 uTile; uniform float uNight, uTime, uGlassAll;
+          flat varying vec4 vInfo, vTile; flat varying vec3 vSize; varying vec3 vLm, vLN, vWP;
+          uniform vec4 uTile; uniform float uNight, uTime, uGlassAll; uniform sampler2D uDmg; uniform vec2 uCell;
+          float kvDmg(vec2 q){ return vTile.z < 1.0 ? 0.0 : texture2D(uDmg, (vTile.xy + clamp(q, vec2(0.5), vTile.zw - 0.5)) / 2048.0).r; }
           float kvH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
           float kvVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(kvH(i), kvH(i + vec2(1.0, 0.0)), f.x), mix(kvH(i + vec2(0.0, 1.0)), kvH(i + vec2(1.0, 1.0)), f.x), f.y); }
-          float kvField(vec4 h, vec3 p, float n){ return h.w > 0.0 ? length(p - h.xyz) / h.w + n : 99.0; }
           float kvWall(float a, float d, float w){ float f = a / w; return d < 0.0 ? (floor(f - 0.001) * w - a) / min(d, -1e-4) : ((floor(f + 0.001) + 1.0) * w - a) / max(d, 1e-4); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
           vec3 kvLn = normalize(vLN); float kvRoof = step(0.5, kvLn.y);
           vec2 kvP2 = abs(kvLn.x) > 0.5 ? vLm.zy : abs(kvLn.z) > 0.5 ? vLm.xy : vLm.xz;
           float kvNz = (kvVn(kvP2 * 0.7) * 0.6 + kvVn(kvP2 * 2.3) * 0.4 - 0.5) * 0.55;
-          float kvF = min(min(kvField(vH0, vLm, kvNz), kvField(vH1, vLm, kvNz)), min(kvField(vH2, vLm, kvNz), min(kvField(vH3, vLm, kvNz), kvField(vH4, vLm, kvNz))));
-          float kvHole = 1.0 - step(1.0, kvF), kvSoot = 1.0 - smoothstep(1.0, 2.1, kvF + kvNz * 0.6);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.3, 0.31) * (0.7 + 0.5 * kvVn(vLm.xz * 0.9)), kvRoof);
+          vec2 kvHs = vSize.xz * 0.5;
+          float kvU = kvLn.x > 0.5 ? vLm.z + kvHs.y : kvLn.z > 0.5 ? 2.0 * kvHs.y + kvHs.x - vLm.x : kvLn.x < -0.5 ? 2.0 * kvHs.y + 2.0 * kvHs.x + kvHs.y - vLm.z : 4.0 * kvHs.y + 2.0 * kvHs.x + vLm.x + kvHs.x;
+          vec2 kvQ = vec2(kvU, vLm.y);
+          float kvRow = floor(kvQ.y / uCell.y), kvSh = 0.5 * mod(kvRow, 2.0), kvCx = floor(kvQ.x / uCell.x + kvSh);
+          vec2 kvQc = vec2((kvCx + 0.5 - kvSh) * uCell.x, (kvRow + 0.5) * uCell.y);
+          float kvRn = kvH(vec2(kvCx, kvRow) + vInfo.x * 31.0), kvSide = 1.0 - step(0.5, abs(kvLn.y));
+          float kvDc = (kvDmg(kvQc) + (kvRn - 0.5) * 0.3) * kvSide, kvDs = kvDmg(kvQ) * kvSide;
+          float kvHole = step(0.5, kvDc), kvSoot = smoothstep(0.06, 0.42, kvDs + kvNz * 0.25) * kvSide;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.3, 0.31) * (0.85 + 0.25 * kvVn(vLm.xz * 0.9)), kvRoof);
           diffuseColor.rgb *= 1.0 - vInfo.y * 0.4 * kvVn(kvP2 * 0.25);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.03, 0.028), kvSoot * 0.88);
-          float kvRim = step(1.0, kvF) * (1.0 - smoothstep(1.02, 1.13, kvF));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.18) * (0.5 + 0.6 * kvVn(kvP2 * 5.0)), kvRim * 0.85);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.03, 0.028), kvSoot * 0.85);
+          diffuseColor.rgb *= 1.0 - 0.55 * step(0.36, kvDc) * (0.5 + 0.5 * kvRn); // catlamis, yerinden oynamis tuglalar
           vec3 kvFire = vec3(0.0);
           if (kvHole > 0.5) { // ic mekan: isin katlara, bolme duvarlarina ve arka duvara carptirilir
             vec3 kvRd = normalize(vWP - cameraPosition), kvRo = vLm;
@@ -84,14 +94,14 @@ export function createCity(G, shadows, quality = 1) {
             if (abs(kvLn.z) < 0.5) { float t3 = kvWall(kvRo.z, kvRd.z, kvPw); if (t3 < kvT) { kvT = t3; kvC = vec3(0.31, 0.3, 0.29); } }
             vec3 kvHp = kvRo + kvRd * kvT;
             kvC *= 0.55 + 0.6 * kvVn(kvHp.xz * 1.3 + kvHp.y * 0.7);
-            kvC *= exp(-kvT * 0.16) * (0.35 + 0.65 * smoothstep(0.2, 0.8, kvF));
+            kvC *= exp(-kvT * 0.16) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs));
             float kvSlab = (1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5))) * (1.0 - kvRoof);
             float kvTan = abs(kvLn.x) > 0.5 ? kvRo.z : kvRo.x;
             float kvCol = (1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5))) * (1.0 - kvRoof);
             vec3 kvConc = vec3(0.46, 0.44, 0.41) * (0.5 + 0.65 * kvVn(kvP2 * 6.0));
             kvC = mix(kvC, kvConc, max(kvSlab, kvCol) * step(kvVn(kvP2 * 1.7 + 3.0), 0.8));
             float kvHeat = exp(-max(0.0, uTime - vInfo.w) * 0.1) * step(0.001, vInfo.w);
-            kvFire = vec3(1.0, 0.36, 0.06) * kvHeat * (0.2 + 0.8 * kvVn(kvHp.xz * 0.8 + vec2(0.0, uTime * 1.7 - kvHp.y))) * (1.0 - smoothstep(0.3, 1.0, kvF)) * 1.5;
+            kvFire = vec3(1.0, 0.36, 0.06) * kvHeat * smoothstep(0.3, 0.85, kvVn(kvHp.xz * 0.9 + vec2(0.0, uTime * 1.7 - kvHp.y * 1.6))) * smoothstep(0.5, 0.95, kvDs) * 1.5;
             diffuseColor.rgb = kvC;
           }
           float kvFlat = max(kvHole, max(kvSoot, kvRoof));`)
@@ -135,11 +145,11 @@ export function createCity(G, shadows, quality = 1) {
     }
   }
   const facs = FAC.map((f, k) => {
-    const n = Math.max(1, counts[k]), geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), info = new Float32Array(n * 4), hits = [];
+    const n = Math.max(1, counts[k]), geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), info = new Float32Array(n * 4), tile = new Float32Array(n * 4);
     geo.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 4).setUsage(THREE.DynamicDrawUsage));
-    for (let q = 0; q < NH; q++) { const a = new Float32Array(n * 4); hits.push(a); geo.setAttribute('aH' + q, new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage)); }
+    geo.setAttribute('aTile', new THREE.InstancedBufferAttribute(tile, 4).setUsage(THREE.DynamicDrawUsage));
     const mesh = new THREE.InstancedMesh(geo, facadeMat(f), n); mesh.count = counts[k]; mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
-    return { mesh, geo, info, hits };
+    return { mesh, geo, info, tile };
   });
   function setPart(p, sink = 0, tilt = 0, axis = 0) {
     dummy.position.set(p.x, GROUND + p.y0 - sink, p.z); dummy.rotation.set(Math.cos(axis) * tilt, 0, Math.sin(axis) * tilt); dummy.scale.set(p.hx * 2, Math.max(0.001, p.h), p.hz * 2);
@@ -149,18 +159,46 @@ export function createCity(G, shadows, quality = 1) {
     const vol = plan.hx * plan.hz * 4 * plan.h;
     C.buildings.push({ ...plan, max: clamp(260 + vol * 0.0035, 260, 2600), hp: 0, dead: false, fall: 0, axis: rand() * 6.28 });
   }
+  function clearTile(p) { if (!p.tile) return; const t = p.tile; for (let y = 0; y < t.h; y++) dmgData.fill(0, (t.y + y) * DS + t.x, (t.y + y) * DS + t.x + t.w); dmgDirty = true; }
+  function tileFor(p) {
+    if (p.tile) return p.tile;
+    const w = Math.ceil(4 * (p.hx + p.hz)), h = Math.ceil(p.h);
+    if (shelfX + w + 1 > DS) { shelfX = 1; shelfY += shelfH + 1; shelfH = 0; }
+    if (shelfY + h + 1 > DS) { // harita doldu: eski hasar silinir, bastan dagitilir
+      dmgData.fill(0); shelfX = shelfY = 1; shelfH = 0;
+      for (const b of C.buildings) for (const q of b.parts) if (q.tile) { q.tile = null; facs[q.k].tile.fill(0, q.i * 4, q.i * 4 + 4); }
+    }
+    const t = p.tile = { x: shelfX, y: shelfY, w, h }; shelfX += w + 1; shelfH = Math.max(shelfH, h);
+    facs[p.k].tile.set([t.x, t.y, w, h], p.i * 4); return t;
+  }
+  // cevre boyunca acilmis koordinat: +x yuzu, +z, -x, -z
+  function paint(p, wp, r, amount) {
+    const t = tileFor(p), ly = wp.y - GROUND - p.y0, y0 = Math.max(0, Math.floor(ly - r)), y1 = Math.min(t.h - 1, Math.ceil(ly + r));
+    const ph = Math.random() * 6.28, lx = wp.x - p.x, lz = wp.z - p.z, a = 2 * p.hz, b2 = a + 2 * p.hx, c = b2 + 2 * p.hz; let hit = 0;
+    for (let u = 0; u < t.w; u++) {
+      const q = u + 0.5; let x, z;
+      if (q < a) { x = p.hx; z = q - p.hz; } else if (q < b2) { x = p.hx - (q - a); z = p.hz; } else if (q < c) { x = -p.hx; z = p.hz - (q - b2); } else { x = -p.hx + (q - c); z = -p.hz; }
+      const dh = (x - lx) * (x - lx) + (z - lz) * (z - lz); if (dh > r * r) continue;
+      for (let y = y0; y <= y1; y++) {
+        const dy = y + 0.5 - ly, an = Math.atan2(dy, x - lx + z - lz) + ph; const d = Math.sqrt(dh + dy * dy) / (r * (0.72 + 0.2 * Math.sin(an * 3) + 0.12 * Math.sin(an * 7 + 1.3))); if (d >= 1) continue;
+        const i = (t.y + y) * DS + t.x + u, add = amount * 255 * (d < 0.55 ? 1 : (1 - d) / 0.45) * (0.75 + Math.random() * 0.5);
+        dmgData[i] = Math.min(255, dmgData[i] + add); hit++;
+      }
+    }
+    dmgDirty = true; return hit;
+  }
   function restore(b) {
     b.hp = b.max; b.dead = false; b.fall = 0;
     if (b.rubble) { T.removeCollider(b.rubble); b.rubble = null; }
     for (const p of b.parts) {
       const f = facs[p.k]; if (p.col) T.removeCollider(p.col);
       p.col = T.addBox(p.x, p.z, p.hx, p.hz, GROUND + p.y0, GROUND + p.y0 + p.h - 0.4); p.col.b = b; p.col.part = p;
-      f.info[p.i * 4] = b.seed; f.info[p.i * 4 + 1] = 0; f.info[p.i * 4 + 3] = 0; for (const a of f.hits) a.fill(0, p.i * 4, p.i * 4 + 4);
+      f.info[p.i * 4] = b.seed; f.info[p.i * 4 + 1] = 0; f.info[p.i * 4 + 3] = 0; clearTile(p); p.rig = null;
       setPart(p); f.mesh.setColorAt(p.i, color.setRGB(p.tint, p.tint, p.tint * (0.97 + b.seed * 0.06)));
     }
   }
   for (const b of C.buildings) restore(b);
-  const dirty = () => { for (const f of facs) { f.mesh.instanceMatrix.needsUpdate = true; if (f.mesh.instanceColor) f.mesh.instanceColor.needsUpdate = true; for (const k in f.geo.attributes) if (k[0] === 'a') f.geo.attributes[k].needsUpdate = true; } };
+  const dirty = () => { for (const f of facs) { f.mesh.instanceMatrix.needsUpdate = true; if (f.mesh.instanceColor) f.mesh.instanceColor.needsUpdate = true; for (const k in f.geo.attributes) if (k[0] === 'a') f.geo.attributes[k].needsUpdate = true; } if (dmgDirty) { dmgTex.needsUpdate = true; dmgDirty = false; } };
   dirty();
 
   // ---- enkaz: yikilan binadan geriye kalan doseme ve duvar parcalari ----
@@ -170,22 +208,104 @@ export function createCity(G, shadows, quality = 1) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRw; float rbH(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
       float rbN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(rbH(i), rbH(i + vec3(1, 0, 0)), f.x), mix(rbH(i + vec3(0, 1, 0)), rbH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(rbH(i + vec3(0, 0, 1)), rbH(i + vec3(1, 0, 1)), f.x), mix(rbH(i + vec3(0, 1, 1)), rbH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.7 + 0.4 * rbN(vRw * 0.8) + 0.35 * rbN(vRw * 4.0); diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.62, 0.7, rbN(vRw * 0.33 + 7.0));');
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.7 + 0.4 * rbN(vRw * 0.8) + 0.35 * rbN(vRw * 4.0);');
   };
   const rubMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rubMat, NR); rubMesh.frustumCulled = false; rubMesh.castShadow = shadows; rubMesh.receiveShadow = true; scene.add(rubMesh);
   for (let i = 0; i < NR; i++) { rubMesh.setMatrixAt(i, ZERO); rubMesh.setColorAt(i, color.set(0x8a8782)); }
   let rubAt = 0;
-  const CONC = [0x8f8b85, 0x77736d, 0x5d5a56, 0x9a948a, 0x48423c];
+  const CONC = [0x8f8b85, 0x77736d, 0x5d5a56, 0x9a948a, 0x48423c], BRICK = [0x8a5a48, 0x7a4c3c, 0x9a6a55, 0x6f4436, 0x77736d];
   function pile(b) {
-    const m = b.parts[0], rh = clamp(b.h * 0.1, 3.5, 13), n = Math.round(clamp(m.hx * m.hz / 22, 12, 40));
+    const m = b.parts[0], rh = clamp(b.h * 0.09, 3, 11), n = Math.round(clamp(m.hx * m.hz / 14, 16, 70));
     const put = (x, y, z, sx, sy, sz, rx, ry, rz, hex) => { dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); rubMesh.setMatrixAt(rubAt, dummy.matrix); rubMesh.setColorAt(rubAt, color.set(hex)); rubAt = (rubAt + 1) % NR; };
-    put(m.x, GROUND + rh * 0.15, m.z, m.hx * 2.05, rh * 0.5, m.hz * 2.05, 0, 0, 0, 0x6e6a64);
-    for (let i = 0; i < n; i++) { // egik dosemeler ve duvar parcalari, ortaya dogru yukselen yigin
-      const u = Math.random() * 2 - 1, v = Math.random() * 2 - 1, k = 1 - Math.max(Math.abs(u), Math.abs(v)) * 0.75;
-      put(m.x + u * m.hx * 1.05, GROUND + rh * (0.25 + k * 0.7 * Math.random()), m.z + v * m.hz * 1.05, 3 + Math.random() * Math.min(9, m.hx), 0.35 + Math.random() * 0.8, 3 + Math.random() * Math.min(8, m.hz), (Math.random() - 0.5) * 1.1, Math.random() * 3.14, (Math.random() - 0.5) * 1.1, pick(CONC));
+    put(m.x, GROUND + 0.3, m.z, m.hx * 2.1, 0.9, m.hz * 2.1, 0, 0, 0, 0x6e6a64);
+    const pal = BRICKY(m.k) ? BRICK : CONC;
+    for (let i = 0; i < n; i++) { // kirik dosemeler, duvar parcalari, tugla obekleri: ortaya dogru yukselen yigin
+      const u = Math.random() * 2 - 1, v = Math.random() * 2 - 1, k = 1 - Math.max(Math.abs(u), Math.abs(v)) * 0.8, small = i % 3 > 0;
+      put(m.x + u * m.hx * 1.08, GROUND + 0.4 + rh * k * (0.15 + 0.6 * Math.random()), m.z + v * m.hz * 1.08, small ? 0.8 + Math.random() * 2.2 : 3 + Math.random() * Math.min(7, m.hx), small ? 0.5 + Math.random() * 1.4 : 0.3 + Math.random() * 0.5, small ? 0.8 + Math.random() * 2.2 : 3 + Math.random() * Math.min(6, m.hz), (Math.random() - 0.5) * 1.3, Math.random() * 3.14, (Math.random() - 0.5) * 1.3, pick(small ? pal : CONC));
     }
     rubMesh.instanceMatrix.needsUpdate = true; rubMesh.instanceColor.needsUpdate = true;
     return rh;
+  }
+
+  // ---- govde parcalari: birim kutu bir kez Voronoi ile bolunur (three-pinata), yikilan her govde bu parcalarla dagilir ----
+  const fragGeos = [];
+  {
+    const src = new DestructibleMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial());
+    const out = src.fracture(new FractureOptions({ fractureMethod: 'voronoi', fragmentCount: quality < 1 ? 36 : 64, seed: 7, voronoiOptions: { mode: '3D' } }));
+    for (const f of out) { f.geometry.computeBoundingBox(); fragGeos.push({ geo: f.geometry, c: f.position.clone(), half: f.geometry.boundingBox.getSize(new V3()).multiplyScalar(0.5) }); }
+  }
+  const innerMat = new THREE.MeshStandardMaterial({ color: 0x8d8983, roughness: 0.95 });
+  innerMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRw = position * 40.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRw; float ibH(vec3 p){ return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.55 + 0.3 * ibH(vRw) + 0.3 * ibH(vRw * 4.0) + 0.15 * ibH(vRw * 13.0);');
+  };
+  function fragMat() {
+    const tx = G.assets.textures.facade[FAC[0].id], u = { uSizeF: { value: new V3(1, 1, 1) }, uTileF: { value: new THREE.Vector4(6, 6, FLOOR, 3.6) }, uSeedF: { value: 0 } };
+    const m = new THREE.MeshStandardMaterial({ map: tx.color, normalMap: tx.normal, roughnessMap: tx.rough, metalnessMap: tx.metal, roughness: 1, metalness: 1, envMapIntensity: 1.25 });
+    m.userData.u = u;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSizeF; uniform vec4 uTileF; uniform float uSeedF; varying float vRoofF;')
+        .replace('#include <uv_vertex>', `#include <uv_vertex>
+          float fSu = abs(normal.x) > 0.5 ? uSizeF.z : uSizeF.x;
+          vec2 fRep = vec2(max(1.0, floor(fSu / uTileF.w + 0.5)) / uTileF.y, max(1.0, floor(uSizeF.y / uTileF.z + 0.5)) / uTileF.x);
+          vec2 fOff = vec2(floor(uSeedF * uTileF.y) / uTileF.y, floor(uSeedF * 7.0 * uTileF.x) / uTileF.x);
+          vec2 fUv = abs(normal.y) > 0.5 ? vec2(0.01) : uv * fRep + fOff;
+          vMapUv = fUv; vNormalMapUv = fUv; vRoughnessMapUv = fUv; vMetalnessMapUv = fUv; vRoofF = step(0.5, abs(normal.y));`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoofF;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3), vRoofF);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - vRoofF;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, vRoofF);');
+    };
+    return m;
+  }
+  const rigs = [], NRIG = quality < 1 ? 4 : 8; let rigClock = 0;
+  for (let i = 0; i < NRIG; i++) {
+    const mat = fragMat(), rig = { mat, frs: [], active: false, used: 0, b: null };
+    for (const g of fragGeos) { const mesh = new THREE.Mesh(g.geo, [mat, innerMat]); mesh.visible = false; mesh.castShadow = shadows; mesh.frustumCulled = false; scene.add(mesh); rig.frs.push({ mesh, g, v: new V3(), w: new V3(), out: 0, rest: 0, k: 1 }); }
+    rigs.push(rig);
+  }
+  function takeRig(b, p) {
+    let best = null; for (const r of rigs) if (!r.active && (!best || r.used < best.used)) best = r; if (!best) return null;
+    const tx = G.assets.textures.facade[FAC[p.k].id], f = FAC[p.k], m = best.mat;
+    m.map = tx.color; m.normalMap = tx.normal; m.roughnessMap = tx.rough; m.metalnessMap = tx.metal; m.color.setScalar(p.tint * 0.9);
+    m.userData.u.uSizeF.value.set(p.hx * 2, p.h, p.hz * 2); m.userData.u.uTileF.value.set(f.rows, f.cols, FLOOR, f.bay); m.userData.u.uSeedF.value = b.seed;
+    best.active = true; best.used = ++rigClock; best.b = b; best.p = p;
+    for (const fr of best.frs) {
+      const me = fr.mesh, c = fr.g.c; me.visible = true; me.scale.set(p.hx * 2, p.h, p.hz * 2); me.rotation.set(0, 0, 0);
+      me.position.set(p.x + c.x * p.hx * 2, GROUND + p.y0 + c.y * p.h, p.z + c.z * p.hz * 2);
+      fr.rest = me.position.y; fr.out = 0; fr.k = 1; fr.v.set(0, 0, 0); fr.w.set(0, 0, 0); fr.hh = fr.g.half.y * p.h; fr.crush = Math.random() * Math.min(10, p.h * 0.12); fr.jx = (Math.random() - 0.5); fr.jz = (Math.random() - 0.5);
+      // son isabetin yanindaki parcalar hemen kopar
+      if (b.last && me.position.distanceTo(b.last) < Math.max(9, p.h * 0.2)) { fr.out = 1; fr.v.subVectors(me.position, b.last).normalize().multiplyScalar(6 + Math.random() * 9).setY(2 + Math.random() * 5); fr.w.set(rs(2), rs(2), rs(2)); }
+    }
+    return best;
+  }
+  const rs = (k) => (Math.random() - 0.5) * 2 * k;
+  function stepRig(rig, t, dt) {
+    const p = rig.p, drop = 4.2 * t * t, vdrop = 8.4 * t; let moving = 0;
+    for (const fr of rig.frs) {
+      const me = fr.mesh;
+      if (fr.out === 0) { // govde hala bir arada: asagi coker, catlaklar acilir
+        me.position.y = fr.rest - drop; const j = Math.min(0.12, t * 0.05); me.rotation.set(fr.jx * j, 0, fr.jz * j);
+        if (me.position.y - fr.hh < GROUND + fr.crush) { fr.out = 1; const a = Math.atan2(me.position.z - p.z, me.position.x - p.x) + rs(0.6), sp = 3 + Math.random() * 9; fr.v.set(Math.cos(a) * sp, -vdrop * 0.35, Math.sin(a) * sp); fr.w.set(rs(2.2), rs(1), rs(2.2)); }
+        moving++; continue;
+      }
+      if (fr.out === 2) continue;
+      moving++; fr.v.y -= 21 * dt; me.position.addScaledVector(fr.v, dt); me.rotation.x += fr.w.x * dt; me.rotation.y += fr.w.y * dt; me.rotation.z += fr.w.z * dt;
+      const floor = GROUND + Math.min(fr.hh, Math.min(fr.g.half.x * p.hx * 2, fr.g.half.z * p.hz * 2)) * fr.k * 0.6;
+      if (me.position.y < floor) {
+        me.position.y = floor;
+        if (fr.k === 1) { // yere carpan parca kirilir: tugla ve beton sacilir, toz kalkar
+          fr.k = 0.42; me.scale.multiplyScalar(0.42);
+          const pal = BRICKY(p.k) ? BRICK : CONC; for (let n = 0; n < 9; n++) gib(tmp.copy(me.position).setY(floor + 0.5 + Math.random() * 2), n < 5 ? [0.24, 0.12, 0.12] : [0.5 + Math.random() * 1.6, 0.2 + Math.random() * 0.4, 0.5 + Math.random() * 1.4], pick(pal), null, 7 + Math.random() * 6);
+          G.fx.plume(tmp.copy(me.position).setY(GROUND + 1.5), 5 + Math.random() * 6, [0.52, 0.5, 0.47], 0.45, 1 + Math.random() * 2, 3 + Math.random() * 3, fr.v.x * 0.5, fr.v.z * 0.5);
+        }
+        if (fr.v.y < -4) { fr.v.y *= -0.14; fr.v.x *= 0.45; fr.v.z *= 0.45; fr.w.multiplyScalar(0.35); } else { fr.out = 2; }
+      }
+    }
+    return moving;
   }
 
   // ---- yangin: delikten alev ve kara duman cikar ----
@@ -202,20 +322,6 @@ export function createCity(G, shadows, quality = 1) {
 
   const falling = [], GREY = [0.46, 0.45, 0.44];
   function score(n, text) { G.round.addPoints(n); if (text) G.hud.toast(`${text} +${n}`, 'gold'); }
-  // delik: yakindaki delik buyur; yoksa bos yuvaya, o da yoksa en kucugun yerine
-  function addHole(part, wp, r) {
-    const f = facs[part.k], o = part.i * 4;
-    const lx = clamp(wp.x - part.x, -part.hx, part.hx), ly = clamp(wp.y - GROUND - part.y0, 0, part.h), lz = clamp(wp.z - part.z, -part.hz, part.hz);
-    let free = -1, small = -1, sw = 1e9;
-    for (let q = 0; q < NH; q++) {
-      const a = f.hits[q], w = a[o + 3]; if (w <= 0) { if (free < 0) free = q; continue; }
-      const d = Math.hypot(a[o] - lx, a[o + 1] - ly, a[o + 2] - lz);
-      if (d < (w + r) * 0.85) { const nw = Math.min(13, Math.sqrt(w * w + r * r * (r < 1 ? 0.5 : 1)) * 1.03), k = r / (w + r) * 0.5; a[o] += (lx - a[o]) * k; a[o + 1] += (ly - a[o + 1]) * k; a[o + 2] += (lz - a[o + 2]) * k; a[o + 3] = nw; f.info[o + 3] = G.time + 0.01; return nw; }
-      if (w < sw) { sw = w; small = q; }
-    }
-    const q = free >= 0 ? free : (sw < r ? small : -1); if (q < 0) return 0;
-    const a = f.hits[q]; a[o] = lx; a[o + 1] = ly; a[o + 2] = lz; a[o + 3] = r; f.info[o + 3] = G.time + 0.01; return r;
-  }
   const outV = new V3(), hitV = new V3();
   function hurtBuilding(b, dmg, p, part) {
     if (b.dead || dmg <= 0) return;
@@ -224,19 +330,26 @@ export function createCity(G, shadows, quality = 1) {
     hitV.set(clamp(p.x, part.x - part.hx, part.x + part.hx), clamp(p.y, GROUND + part.y0, GROUND + part.y0 + part.h), clamp(p.z, part.z - part.hz, part.z + part.hz));
     const ex = part.hx - Math.abs(hitV.x - part.x), ez = part.hz - Math.abs(hitV.z - part.z), ey = GROUND + part.y0 + part.h - hitV.y;
     if (ey < Math.min(ex, ez)) outV.set(0, 1, 0); else if (ex < ez) outV.set(Math.sign(hitV.x - part.x) || 1, 0, 0); else outV.set(0, 0, Math.sign(hitV.z - part.z) || 1);
-    const big = dmg >= 60, r = big ? clamp(Math.sqrt(dmg) * 0.42, 3.2, 9) : 0.75, got = addHole(part, hitV, r);
-    if (big) { // cephe parcalanir: moloz dokulur, toz kalkar, yangin baslar
-      const n = Math.round(clamp(r * 2.2, 4, 14));
-      for (let i = 0; i < n; i++) gib(tmp.set(hitV.x + (Math.random() - 0.5) * r, hitV.y + (Math.random() - 0.5) * r, hitV.z + (Math.random() - 0.5) * r).addScaledVector(outV, 0.6), [0.3 + Math.random() * 1.3, 0.15 + Math.random() * 0.4, 0.3 + Math.random() * 1.1], pick(CONC), outV, 4 + r);
+    const big = dmg >= 60, r = big ? clamp(Math.sqrt(dmg) * 0.42, 3.2, 9) : 1.15, pal = BRICKY(part.k) ? BRICK : CONC;
+    (b.last || (b.last = new V3())).copy(hitV);
+    const got = paint(part, hitV, big ? r * 1.25 : r, big ? 1 : 0.5);
+    if (big) { // cephe parcalanir: tuglalar ve beton dokulur, toz kalkar, yangin baslar
+      facs[part.k].info[part.i * 4 + 3] = G.time + 0.01;
+      const n = Math.round(clamp(r * 5, 14, 44));
+      for (let i = 0; i < n; i++) gib(tmp.set(hitV.x + rs(r * 0.6), hitV.y + rs(r * 0.6), hitV.z + rs(r * 0.6)).addScaledVector(outV, 0.6), i % 4 ? [0.24 + Math.random() * 0.2, 0.12, 0.12 + Math.random() * 0.1] : [0.4 + Math.random() * 1.3, 0.15 + Math.random() * 0.4, 0.4 + Math.random() * 1.1], pick(pal), outV, 5 + r);
       G.fx.debris(hitV, 14, 9 + r, 0.22, [0.42, 0.41, 0.4]); G.fx.puff(tmp.copy(hitV).addScaledVector(outV, 1.5), 6, 2.5 + r * 0.6, GREY, 0.4, 1.8, r * 0.6);
-      if (got > 0) addFire(hitV, Math.min(5, got * 0.6), outV);
-    } else if (dmg > 10) { G.fx.puff(tmp.copy(hitV).addScaledVector(outV, 0.4), 1, 0.9, GREY, 0.35, 1, 0.3); G.fx.debris(hitV, 2, 6, 0.1, [0.42, 0.41, 0.4]); }
+      if (got > 0) addFire(hitV, Math.min(5, r * 0.6), outV);
+    } else if (dmg > 10) { // mermi: birkac tugla kopar
+      for (let i = 0; i < 3; i++) gib(tmp.copy(hitV).addScaledVector(outV, 0.3), [0.22 + Math.random() * 0.1, 0.11, 0.11], pick(pal), outV, 4);
+      G.fx.puff(tmp.copy(hitV).addScaledVector(outV, 0.4), 1, 0.9, GREY, 0.35, 1, 0.3); G.fx.debris(hitV, 2, 6, 0.1, [0.42, 0.41, 0.4]);
+    }
     if (b.hp <= 0) { collapse(b); return; }
     const d = clamp(1 - b.hp / b.max, 0, 1); for (const q of b.parts) facs[q.k].info[q.i * 4 + 1] = d;
     dirty();
   }
   function collapse(b) {
-    b.dead = true; b.fall = 0.0001; b.dur = 2.2 + b.h * 0.022; falling.push(b); C.stats.buildings++;
+    b.dead = true; b.fall = 0.0001; b.ft = 0; b.dur = 2.2 + b.h * 0.022; falling.push(b); C.stats.buildings++;
+    b.rigs = []; for (const p of [...b.parts].sort((a, c) => c.hx * c.hz * c.h - a.hx * a.hz * a.h).slice(0, 2)) { const r = takeRig(b, p); if (r) { p.rig = r; b.rigs.push(r); facs[p.k].mesh.setMatrixAt(p.i, ZERO); } }
     for (const p of b.parts) if (p.col) { T.removeCollider(p.col); p.col = null; }
     tmp.set(b.x, GROUND + Math.min(b.h * 0.3, 30), b.z); G.fx.explode(tmp, 'L'); G.audio.collapse?.(tmp); G.rig.shake(Math.max(0.2, 1 - tmp.distanceTo(G.player.pos) / 300));
     score(Math.round((b.max * 0.5 + b.h * 6) / 10) * 10, TEXT.cityDown);
@@ -245,16 +358,18 @@ export function createCity(G, shadows, quality = 1) {
   }
   function stepFalling(dt) {
     for (let i = falling.length - 1; i >= 0; i--) {
-      const b = falling[i]; b.fall += dt / b.dur; const k = Math.min(1, b.fall), kk = k * k * k * 0.6 + k * k * 0.4, m = b.parts[0];
-      for (const p of b.parts) { if (p.h <= 0.01) continue; setPart(p, kk * (p.y0 + p.h + 3) + Math.sin(G.time * 70 + p.i) * 0.3 * (1 - k), kk * 0.22 * (p.y0 > 0 ? 1.6 : 1), b.axis); facs[p.k].info[p.i * 4 + 1] = 1; }
+      const b = falling[i]; b.fall += dt / b.dur; b.ft += dt; let k = Math.min(1, b.fall); const kk = k * k * k * 0.6 + k * k * 0.4, m = b.parts[0];
+      let moving = 0; for (const r of b.rigs) moving += stepRig(r, b.ft, dt);
+      if (b.rigs.length) k = moving > 0 && b.ft < b.dur + 9 ? Math.min(k, 0.99) : 1;
+      for (const p of b.parts) { if (p.h <= 0.01 || p.rig) continue; setPart(p, kk * (p.y0 + p.h + 3) + Math.sin(G.time * 70 + p.i) * 0.3 * (1 - k), kk * 0.22 * (p.y0 > 0 ? 1.6 : 1), b.axis); facs[p.k].info[p.i * 4 + 1] = 1; }
       b.puffT = (b.puffT || 0) - dt;
-      if (b.puffT <= 0) { // tabandan toz bulutu kabarir, govdeden moloz savrulur
+      if (b.puffT <= 0 && b.fall < 1.15) { // tabandan toz bulutu kabarir, govdeden moloz savrulur
         b.puffT = 0.06; const hNow = Math.max(4, b.h * (1 - kk));
         for (let n = 0; n < 3; n++) { const a = Math.random() * 6.28, rr = 0.6 + Math.random() * 0.9; tmp.set(b.x + Math.cos(a) * m.hx * rr, GROUND + 1 + Math.random() * Math.min(18, hNow * 0.4), b.z + Math.sin(a) * m.hz * rr); G.fx.plume(tmp, 6 + Math.random() * 7, [0.5, 0.49, 0.47], 0.5, 1.5 + Math.random() * 2.5, 3.5 + Math.random() * 3, Math.cos(a) * 7, Math.sin(a) * 7); }
         for (let n = 0; n < 2; n++) { const sx = Math.random() < 0.5 ? -1 : 1, onX = Math.random() < 0.5; tmp.set(b.x + (onX ? sx * m.hx : (Math.random() * 2 - 1) * m.hx), GROUND + Math.random() * hNow, b.z + (onX ? (Math.random() * 2 - 1) * m.hz : sx * m.hz)); outV.set(onX ? sx : 0, 0, onX ? 0 : sx); gib(tmp, [0.6 + Math.random() * 2.4, 0.2 + Math.random() * 0.5, 0.6 + Math.random() * 2], pick(CONC), outV, 9); }
       }
       if (k >= 1) { // enkaz yigini kalir
-        falling.splice(i, 1);
+        falling.splice(i, 1); for (const r of b.rigs) r.active = false;
         for (const p of b.parts) facs[p.k].mesh.setMatrixAt(p.i, ZERO);
         const rh = pile(b); b.rubble = T.addBox(m.x, m.z, m.hx * 1.02, m.hz * 1.02, GROUND, GROUND + rh * 0.45);
         tmp.set(b.x, GROUND + 2, b.z); E.area(tmp, Math.max(b.hx, b.hz) + 8, 260, null, 0, true);
@@ -321,13 +436,13 @@ export function createCity(G, shadows, quality = 1) {
   }
 
   // ================= kopan parcalar =================
-  const NG = Math.round(260 * quality), gibMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), NG), gibs = [];
+  const NG = Math.round(900 * quality), gibMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), NG), gibs = [];
   gibMesh.frustumCulled = false; gibMesh.castShadow = shadows; gibMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(gibMesh);
   for (let i = 0; i < NG; i++) { gibs.push({ p: new V3(), v: new V3(), r: new THREE.Euler(), w: new V3(), s: [1, 1, 1], life: 0 }); gibMesh.setMatrixAt(i, ZERO); gibMesh.setColorAt(i, color.set(0)); }
   let gibAt = 0;
   function gib(p, size, hex, dir, power) {
     const g = gibs[gibAt]; gibMesh.setColorAt(gibAt, color.set(hex)); gibMesh.instanceColor.needsUpdate = true; gibAt = (gibAt + 1) % NG;
-    g.p.copy(p); g.s = size; g.life = 3.5 + Math.random() * 2;
+    g.p.copy(p); g.s = size; g.life = 7 + Math.random() * 5;
     g.v.set((Math.random() - 0.5) * power, Math.random() * power * 0.9 + 2, (Math.random() - 0.5) * power); if (dir) g.v.addScaledVector(dir, power * 0.8);
     g.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); g.w.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
   }
@@ -494,7 +609,7 @@ export function createCity(G, shadows, quality = 1) {
   C.targets = E;
 
   C.reset = () => {
-    E.clear(); falling.length = 0; fires.length = 0; fill = 40;
+    E.clear(); falling.length = 0; fires.length = 0; fill = 40; for (const r of rigs) { r.active = false; for (const fr of r.frs) fr.mesh.visible = false; }
     for (const b of C.buildings) if (b.dead || b.hp < b.max) restore(b);
     for (let i = 0; i < NR; i++) rubMesh.setMatrixAt(i, ZERO); rubMesh.instanceMatrix.needsUpdate = true; rubAt = 0;
     for (const p of props) if (!p.alive) { p.alive = true; placeProp(p); }
