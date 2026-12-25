@@ -36,6 +36,7 @@ After play: "binalar hemen çöküyor, bu kadar basit olmamalı."
 After play: "çöküş tüm parçaların parçalanması ile olmalı, kare kare bloklarla değil"
 After play: "halen binaların kolonları parçalanmıyor, oyunun açılışı direkt başlamasın. Uçuş enerjimiz bitmesin."
 After play: "diğer işleri de hallet"
+After play: "cidden yaptığım dediğin iş bu mu?" (cam cephedeki delik: iri kare kenarlar, parlayan iç mekan, çizgili alev)
 
 ## Kaçın
 
@@ -114,6 +115,7 @@ After play: "diğer işleri de hallet"
 - [x] Uçuş enerjisi bitmez
 - [x] Araçlar ve ağaçlar indirilen modeller (Quaternius, CC0): beş araç tipi, gövde boyası değişir, yanan araç kararır
 - [x] Yangın dumanı ince, rüzgârla yatan küçük bulutlar
+- [x] Cam ve panel cephede delik kenarı küçük eğik kırıklarla açılır; delik içi mat, karanlık ve isli, alev seyrek ve döşeme dibinde
 
 ## Kapsam dışı
 

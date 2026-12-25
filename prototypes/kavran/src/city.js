@@ -33,8 +33,8 @@ export function createCity(G, shadows, quality = 1) {
   // isabet: bina basina bes delik tutulur; delikten icerideki katlar, bolme duvarlari ve doseme kesitleri gorunur.
   const FAC = [
     { id: 'facade018a', rows: 6, cols: 6, bay: 3.6, glassAll: 0, cell: [0.5, 0.24] }, { id: 'facade020a', rows: 6, cols: 6, bay: 3.6, glassAll: 0, cell: [0.5, 0.24] },
-    { id: 'facade006', rows: 8, cols: 14, bay: 2, glassAll: 0, cell: [1, 0.6] }, { id: 'facade001', rows: 10, cols: 16, bay: 1.6, glassAll: 0, cell: [0.8, 0.9] },
-    { id: 'facade021a', rows: 20, cols: 16, bay: 1.8, glassAll: 1, cell: [0.9, 0.9] }, { id: 'facade023a', rows: 8, cols: 16, bay: 1.8, glassAll: 1, cell: [0.9, 0.9] },
+    { id: 'facade006', rows: 8, cols: 14, bay: 2, glassAll: 0, cell: [0.4, 0.3], shear: 0.4 }, { id: 'facade001', rows: 10, cols: 16, bay: 1.6, glassAll: 0, cell: [0.35, 0.35], shear: 0.6 },
+    { id: 'facade021a', rows: 20, cols: 16, bay: 1.8, glassAll: 1, cell: [0.3, 0.3], shear: 0.7 }, { id: 'facade023a', rows: 8, cols: 16, bay: 1.8, glassAll: 1, cell: [0.3, 0.3], shear: 0.7 },
   ];
   const FLOOR = 3.6, uTime = { value: 0 }, BRICKY = (k) => k < 2;
   // hasar haritasi: her hasarli govdeye 1 m cozunurlukte bir karo; mermi ve patlama buraya boyanir, cephe tugla tugla acilir
@@ -45,7 +45,7 @@ export function createCity(G, shadows, quality = 1) {
     const tx = G.assets.textures.facade[f.id];
     const m = new THREE.MeshStandardMaterial({ map: tx.color, normalMap: tx.normal, roughnessMap: tx.rough, metalnessMap: tx.metal, roughness: 1, metalness: 1, envMapIntensity: 1.25 });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uNight, uTime, uDmg, uCell: { value: new THREE.Vector2(f.cell[0], f.cell[1]) }, uTile: { value: new THREE.Vector4(f.rows, f.cols, FLOOR, f.bay) }, uGlassAll: { value: f.glassAll } });
+      Object.assign(sh.uniforms, { uNight, uTime, uDmg, uCell: { value: new THREE.Vector3(f.cell[0], f.cell[1], f.shear || 0) }, uTile: { value: new THREE.Vector4(f.rows, f.cols, FLOOR, f.bay) }, uGlassAll: { value: f.glassAll } });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
           attribute vec4 aInfo, aTile; uniform vec4 uTile;
@@ -63,7 +63,7 @@ export function createCity(G, shadows, quality = 1) {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           flat varying vec4 vInfo, vTile; flat varying vec3 vSize; varying vec3 vLm, vLN, vWP;
-          uniform vec4 uTile; uniform float uNight, uTime, uGlassAll; uniform sampler2D uDmg; uniform vec2 uCell;
+          uniform vec4 uTile; uniform float uNight, uTime, uGlassAll; uniform sampler2D uDmg; uniform vec3 uCell;
           float kvDmg(vec2 q){ return vTile.z < 1.0 ? 0.0 : texture2D(uDmg, (vTile.xy + clamp(q, vec2(0.5), vTile.zw - 0.5)) / 2048.0).r; }
           float kvH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
           float kvVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(kvH(i), kvH(i + vec2(1.0, 0.0)), f.x), mix(kvH(i + vec2(0.0, 1.0)), kvH(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -75,10 +75,10 @@ export function createCity(G, shadows, quality = 1) {
           vec2 kvHs = vSize.xz * 0.5;
           float kvU = kvLn.x > 0.5 ? vLm.z + kvHs.y : kvLn.z > 0.5 ? 2.0 * kvHs.y + kvHs.x - vLm.x : kvLn.x < -0.5 ? 2.0 * kvHs.y + 2.0 * kvHs.x + kvHs.y - vLm.z : 4.0 * kvHs.y + 2.0 * kvHs.x + vLm.x + kvHs.x;
           vec2 kvQ = vec2(kvU, vLm.y);
-          float kvRow = floor(kvQ.y / uCell.y), kvSh = 0.5 * mod(kvRow, 2.0), kvCx = floor(kvQ.x / uCell.x + kvSh);
+          float kvRow = floor(kvQ.y / uCell.y), kvSh = 0.5 * mod(kvRow, 2.0), kvSk = uCell.z * (mod(kvRow, 3.0) - 1.0), kvCx = floor((kvQ.x + (kvQ.y - (kvRow + 0.5) * uCell.y) * kvSk) / uCell.x + kvSh); // cam ve panelde egik kesim: kare degil kirik
           vec2 kvQc = vec2((kvCx + 0.5 - kvSh) * uCell.x, (kvRow + 0.5) * uCell.y);
           float kvRn = kvH(vec2(kvCx, kvRow) + vInfo.x * 31.0), kvSide = 1.0 - step(0.5, abs(kvLn.y));
-          float kvDc = (kvDmg(kvQc) + (kvRn - 0.5) * 0.3) * kvSide, kvDs = kvDmg(kvQ) * kvSide;
+          float kvDc = (kvDmg(kvQc) + (kvRn - 0.5) * 0.3 + kvNz * 0.25) * kvSide, kvDs = kvDmg(kvQ) * kvSide;
           float kvHole = step(0.5, kvDc), kvSoot = smoothstep(0.06, 0.42, kvDs + kvNz * 0.25) * kvSide;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.3, 0.31) * (0.85 + 0.25 * kvVn(vLm.xz * 0.9)), kvRoof);
           diffuseColor.rgb *= 1.0 - vInfo.y * 0.4 * kvVn(kvP2 * 0.25);
@@ -94,27 +94,29 @@ export function createCity(G, shadows, quality = 1) {
             if (abs(kvLn.z) < 0.5) { float t3 = kvWall(kvRo.z, kvRd.z, kvPw); if (t3 < kvT) { kvT = t3; kvC = vec3(0.31, 0.3, 0.29); } }
             vec3 kvHp = kvRo + kvRd * kvT;
             kvC *= 0.55 + 0.6 * kvVn(kvHp.xz * 1.3 + kvHp.y * 0.7);
-            kvC *= exp(-kvT * 0.16) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs));
+            kvC *= 0.32 * exp(-kvT * 0.2) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs)); kvC *= vec3(1.0, 0.93, 0.85);
             // kat doseme ve kolon kesitleri: yalnizca deligin kenarinda kalir, hasar arttikca onlar da kirilir
             float kvKeep = (1.0 - smoothstep(0.62, 0.86, kvDs + (kvVn(kvP2 * 0.9 + 5.0) - 0.5) * 0.5)) * (1.0 - kvRoof);
             float kvSlab = 1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5));
             float kvTan = abs(kvLn.x) > 0.5 ? kvRo.z : kvRo.x;
             float kvCol = 1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5));
-            vec3 kvConc = vec3(0.3, 0.29, 0.27) * (0.45 + 0.7 * kvVn(kvP2 * 6.0));
+            vec3 kvConc = vec3(0.17, 0.165, 0.155) * (0.45 + 0.7 * kvVn(kvP2 * 6.0));
             kvC = mix(kvC, kvConc, max(kvSlab, kvCol) * kvKeep * step(kvVn(kvP2 * 2.3 + 3.0), 0.72));
             // yangin: odalarin dibinde titresen kor, zamanla soner
             float kvHeat = exp(-max(0.0, uTime - vInfo.w) * 0.16) * step(0.001, vInfo.w);
-            float kvFl = kvVn(vec2(kvHp.x + kvHp.z, kvHp.y) * 0.45 + vec2(uTime * 0.25, -uTime * 0.6)) * kvVn(kvHp.xz * 1.7 + uTime * 0.9);
-            kvFire = vec3(1.0, 0.33, 0.05) * kvHeat * smoothstep(0.22, 0.6, kvFl) * (1.0 - smoothstep(0.1, 0.75, fract(kvHp.y / uTile.z))) * smoothstep(0.5, 0.95, kvDs) * 1.1;
+            float kvFl = kvVn(vec2(kvHp.x + kvHp.z, kvHp.y) * 0.45 + vec2(uTime * 0.25, -uTime * 0.6)) * kvVn(vec2(kvHp.x - kvHp.z, kvHp.y) * 1.4 + uTime * 0.7);
+            kvFire = vec3(1.0, 0.33, 0.05) * kvHeat * smoothstep(0.5, 0.85, kvFl) * (1.0 - smoothstep(0.05, 0.4, fract(kvHp.y / uTile.z))) * smoothstep(0.5, 0.95, kvDs) * exp(-kvT * 0.12) * 0.8;
             diffuseColor.rgb = kvC;
           }
-          float kvFlat = max(kvHole, max(kvSoot, kvRoof));`)
+          float kvFlat = max(kvHole, max(kvSoot, kvRoof)); float kvIn = kvHole;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, kvFlat);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nfloat kvGlassM = max(metalnessFactor, uGlassAll); metalnessFactor *= 1.0 - kvFlat;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (max(kvHole, kvRoof) > 0.5) normal = nonPerturbedNormal;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float kvLit = step(1.0 - uNight * 0.3, kvH(floor(vMapUv * uTile.yx) + floor(vInfo.x * 97.0))) * kvGlassM * (1.0 - kvFlat);
-          totalEmissiveRadiance += vec3(1.0, 0.78, 0.48) * kvLit * 0.6 + kvFire;`);
+          totalEmissiveRadiance += vec3(1.0, 0.78, 0.48) * kvLit * 0.6 + kvFire;`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          if (kvIn > 0.5) { reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0); reflectedLight.directDiffuse *= 0.35; } // ic mekan parlamaz, gunes icine az girer`);
     };
     return m;
   }
@@ -207,7 +209,7 @@ export function createCity(G, shadows, quality = 1) {
 
   // kirik parca bicimi: koseleri oynatilmis on iki yuzlu (kutu degil)
   function chunkGeo(seed) {
-    const g = new THREE.DodecahedronGeometry(0.62, 0), a = g.attributes.position, r = rng(seed);
+    const g = new THREE.DodecahedronGeometry(0.5, 0), a = g.attributes.position, r = rng(seed);
     const key = new Map(); for (let i = 0; i < a.count; i++) { const k = `${a.getX(i).toFixed(2)},${a.getY(i).toFixed(2)},${a.getZ(i).toFixed(2)}`; if (!key.has(k)) key.set(k, 0.7 + r() * 0.6); const q = key.get(k); a.setXYZ(i, a.getX(i) * q, a.getY(i) * q, a.getZ(i) * q); }
     g.computeVertexNormals(); return g;
   }
@@ -223,7 +225,7 @@ export function createCity(G, shadows, quality = 1) {
   rubMat.flatShading = true; const rubMesh = new THREE.InstancedMesh(chunkGeo(11), rubMat, NR); rubMesh.frustumCulled = false; rubMesh.castShadow = shadows; rubMesh.receiveShadow = true; scene.add(rubMesh);
   for (let i = 0; i < NR; i++) { rubMesh.setMatrixAt(i, ZERO); rubMesh.setColorAt(i, color.set(0x8a8782)); }
   let rubAt = 0;
-  const CONC = [0x8f8b85, 0x77736d, 0x5d5a56, 0x9a948a, 0x48423c], BRICK = [0x8a5a48, 0x7a4c3c, 0x9a6a55, 0x6f4436, 0x77736d];
+  const CONC = [0x6f6b66, 0x5e5a55, 0x4b4845, 0x7a756d, 0x3c3733], BRICK = [0x8a5a48, 0x7a4c3c, 0x9a6a55, 0x6f4436, 0x77736d];
   function pile(b) {
     const m = b.parts[0], rh = clamp(b.h * 0.09, 3, 11);
     const put = (x, y, z, sx, sy, sz, rx, ry, rz, hex) => { dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); rubMesh.setMatrixAt(rubAt, dummy.matrix); rubMesh.setColorAt(rubAt, color.set(hex)); rubAt = (rubAt + 1) % NR; };

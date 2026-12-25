@@ -82,3 +82,7 @@ iteration_10:   # indirilen arac ve agac modelleri, ince duman; elle denetlendi
   measured: {arac: 55, arac_patladi: true}
   looked: yoldan arac, agaclar ve yayalar; patlamis arac govdesi
   not_assessed: [yeni dumanin gorunusu, araclarin donusleri, taksi ve diger arac tipleri yakindan, gercek fare ve klavye, kare hizi, telefon]
+iteration_11:   # cam cephe deligi: egik kucuk kiriklar, mat karanlik ic, seyrek alev; elle denetlendi
+  boots: pass
+  looked: cam cephede delik 9 m ve 24 m uzaktan
+  not_assessed: [tugla cephede yeni ic gorunum yakindan, yerden bakis, gece, gercek fare ve klavye, kare hizi, sesler]
