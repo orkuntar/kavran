@@ -47,3 +47,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 - `models/armor_kit.glb`: bu proje için `tools/armor_kit.py` betiğiyle Blender 5.3'te üretildi (kendi işimiz; dış kaynak yok).
+
+- `facade/facade001_*`, `facade006_*`, `facade018a_*`, `facade020a_*`, `facade021a_*`, `facade023a_*` (color, normal, rough, metal; 1K JPG, yeniden sıkıştırıldı): ambientCG (ambientcg.com) Facade001, Facade006, Facade018A, Facade020A, Facade021A, Facade023A. Lisans: CC0 1.0.

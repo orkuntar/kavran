@@ -4,17 +4,17 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { tune } from '../config.js';
 
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
-export const HAZE = new THREE.Color(0.74, 0.66, 0.55);
+export const HAZE = new THREE.Color(0.66, 0.7, 0.76);
 
 export function createSky(scene, renderer, shadowSize) {
   const S = {};
-  scene.fog = new THREE.FogExp2(HAZE.clone(), 0.00021);
+  scene.fog = new THREE.FogExp2(HAZE.clone(), 0.00016);
 
   const sky = new Sky(); sky.scale.setScalar(20000); sky.frustumCulled = false; sky.renderOrder = -10;
   const u = sky.material.uniforms;
   u.sunPosition.value.copy(SUN_DIR);
-  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.002; u.mieDirectionalG.value = 0.93;
-  u.cloudCoverage.value = 0.42; u.cloudDensity.value = 0.5; u.cloudElevation.value = 0.55;
+  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.0012; u.mieDirectionalG.value = 0.9;
+  u.cloudCoverage.value = 0.3; u.cloudDensity.value = 0.4; u.cloudElevation.value = 0.55;
   S.sky = sky;
 
   // ortam aydinlatmasi: gunes diski olmadan gokten uretilir
@@ -37,7 +37,7 @@ export function createSky(scene, renderer, shadowSize) {
 
   // ----- gun dongusu: gunduz, gun batimi, gece, safak. Golgeler pisirildigi icin gunesin yonu degil yuksekligi ve rengi degisir -----
   const DAY = new THREE.Color(0xffe2bd), DUSK = new THREE.Color(0xff8a4a), NIGHT = new THREE.Color(0x7f9cff), fogDusk = new THREE.Color(0.86, 0.5, 0.36), fogNight = new THREE.Color(0.035, 0.05, 0.1), base = new THREE.Color(), tint = new THREE.Color();
-  let tintK = 0, tintGoal = 0, densK = 1, densGoal = 1, fogBase = 0.00021; const tintTo = new THREE.Color(HAZE);
+  let tintK = 0, tintGoal = 0, densK = 1, densGoal = 1, fogBase = 0.00016; const tintTo = new THREE.Color(HAZE);
   S.clock = 0.1; S.night = 0; S.warm = 0;
   S.setTint = (c, k, dens = 1) => { if (c) tintTo.setRGB(c[0], c[1], c[2]); tintGoal = c ? k : 0; densGoal = c ? 1 + (dens - 1) * k : 1; };
   S.update = (dt, time, focus, camera) => {
@@ -47,7 +47,7 @@ export function createSky(scene, renderer, shadowSize) {
     u.sunPosition.value.set(SUN_DIR.x, k * 0.62 + 0.07, SUN_DIR.z).normalize();
     sun.color.copy(DAY).lerp(DUSK, warm).lerp(NIGHT, night); sun.intensity = 2.6 * (1 - warm * 0.35) * (1 - night * 0.86);
     fill.intensity = 0.5 - night * 0.28; scene.environmentIntensity = 0.55 * (1 - night * 0.74) * (1 - warm * 0.2);
-    renderer.toneMappingExposure = 0.62 - night * 0.06 + warm * 0.04;
+    renderer.toneMappingExposure = 0.54 - night * 0.04 + warm * 0.03;
     base.copy(HAZE).lerp(fogDusk, warm * 0.8).lerp(fogNight, night);
     tintK += (tintGoal - tintK) * Math.min(1, dt * 0.8); densK += (densGoal - densK) * Math.min(1, dt * 0.8);
     scene.fog.color.copy(base).lerp(tint.copy(tintTo).multiplyScalar(1 - night * 0.85), tintK * 0.75); scene.fog.density = fogBase * densK;

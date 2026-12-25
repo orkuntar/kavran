@@ -137,6 +137,12 @@ export function createPlayer(G) {
   }
   function pushOutOfColliders() {
     const c = T.hitCollider(P.pos.x, P.pos.y + BODY, P.pos.z, 0.6); if (!c) return null;
+    if (c.box) { // bina: en yakin yuzden disari; hizli carpma binaya hasar verir
+      const bx = P.pos.x - c.x, bz = P.pos.z - c.z, px = c.hx + 0.6 - Math.abs(bx), pz = c.hz + 0.6 - Math.abs(bz);
+      if (G.city && P.flying() && P.speed > 40) G.city.ram(c, P.speed);
+      if (px < pz) { P.pos.x += (bx < 0 ? -1 : 1) * (px + 0.02); return nrm.set(bx < 0 ? -1 : 1, 0, 0); }
+      P.pos.z += (bz < 0 ? -1 : 1) * (pz + 0.02); return nrm.set(0, 0, bz < 0 ? -1 : 1);
+    }
     const dx = P.pos.x - c.x, dz = P.pos.z - c.z, d = Math.hypot(dx, dz) || 1, r = c.r + 0.6;
     P.pos.x = c.x + dx / d * r; P.pos.z = c.z + dz / d * r;
     return nrm.set(dx / d, 0, dz / d);

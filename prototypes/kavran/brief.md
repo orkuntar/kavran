@@ -25,6 +25,10 @@ After play: "oyun güzel hava süzülürken q ve e dodge animasoynlarını ekle,
 After play: "hepsini tek tek detaylıca yap, uçuşu daha da eğlenceli ve hızlanabilir hale getir, silah çeşitliliği , boots, silah ateşlemeleri falan onlara gir sonra maine atıp pages'i güncelle"
 After play: "oyun içi Hudları geliştir üst üste bişi binmesin, akım çok hızlı bitiyor, düşmanlar gözükmüyor kargaşada. VFX geliştirmeleri arttır ve güzelleştir"
 After play: "ayrıca mobilden girilmişse de mobil kontrol mekanizmalarını da ekle"
+After play: "bir bok görmüyorum ışıktan. Haritayı komple şehir haritasına çevir. Her bina yıkılabilir olacak"
+After play: "her şeyi yıkılabilir yapalım, sokaklardan insanlar geçsin onları da parçalayabilelim, arabalar geçsin onlarıda parçalayalım. Düşman koyma freeroam olacak."
+After play: "destructionlar çok çocukça olmuş, binaler ve yıkılmaları ekteki gibi olacak"
+After play: "şehirde çok kare olmuş minecraft mı yapıyorusn aq gerçekçi olsun diyorum gerçekçi. Realistik bir oyun olacak bu gerekirse asset indir"
 
 ## Kaçın
 
@@ -90,6 +94,11 @@ After play: "ayrıca mobilden girilmişse de mobil kontrol mekanizmalarını da 
 - [x] Düşman görünürlüğü: kırmızı kenar parlaması, baş üstü ok ve can çizgisi, ekran dışındaki saldırganlar için yön okları, daha ince patlama dumanı
 - [x] Efektler: yıldız parlaması (namlu, isabet, patlama), şok küresi, savrulan enkaz, kor, yerde yanık izi, patlamada görüntü bükülmesi
 - [x] Dokunmatik kontrol (telefonda kendiliğinden): sol hareket çubuğu, sağda sürükleyerek bakış, ATEŞ, BOOST, DAL, SEYİR, dodge, FÜZE, SİLAH, takla, harita, duraklat; ilk açılış düşük kalite
+- [x] Harita baştan sona şehir: yol ızgarası, kaldırım, yaya geçidi, parklar, yaklaşık 1400 bina; düşman yok, serbest dolaşım
+- [x] Binalar fotoğraf dokulu cephelerle (tuğla, beton, cam giydirme; ambientCG, CC0), kat ve pencere aralığı dokuya oturur
+- [x] Yıkım isabet yerinde: cephede yırtık delik, içeride katlar ve bölme duvarları, is, alev ve kara duman, dökülen beton; can bitince bina toz bulutuyla çöker, enkaz yığını kalır
+- [x] Yayalar ve araçlar yolda dolaşır, vurulur, ezilir; sokak lambası ve ağaçlar kırılır
+- [x] Parlama giderildi: kameraya yakın parçacıklar söner, bloom ve pozlama kısıldı
 
 ## Kapsam dışı
 
@@ -99,14 +108,13 @@ After play: "ayrıca mobilden girilmişse de mobil kontrol mekanizmalarını da 
 
 ## Çekirdek döngü
 
-- Uç: basıncı harca, dalış, halka ve sıyırmayla geri kazan.
-- Çekirdeğe in, Bekçileri temizle, çekirdeği sök.
-- Baskı artar; çık ya da bir çekirdek daha al (puan 1, 3, 9).
-- Kapıyı savun, kalk; sonuç ekranı, yeniden in.
+- Şehrin üstünde uç, hız kazan.
+- Bir bina, araç ya da sokak seç; tüfek, bomba ve füzeyle parçala.
+- Yıkım puan ve AKIM verir; cephane 20 saniyede bir dolar.
 
 ## Hedef ve kaybetme
 
-Hedef: en az bir çekirdekle kapıdan kalkmak. Kaybetme yumuşak: ölüm zaman ve puan kaybettirir, tur sürer.
+Hedef yok: serbest dolaşım, sayaç yıkılan bina, araç ve yayayı tutar. Kaybetme yumuşak: ölüm yeniden doğurur.
 
 ## Yapım sırası
 

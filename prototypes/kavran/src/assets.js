@@ -6,7 +6,8 @@ const TEXTURES = {
   rockD: ['cliff_side_diff_2k.jpg', true], rockN: ['cliff_side_nor_gl_2k.jpg', false], rockM: ['cliff_side_arm_2k.jpg', false],
   sandD: ['sandy_gravel_02_diff_2k.jpg', true], sandN: ['sandy_gravel_02_nor_gl_2k.jpg', false], sandM: ['sandy_gravel_02_arm_2k.jpg', false],
 };
-const MODELS = ['armor', 'armor_kit', 'rifle', 'kazici', 'siper', 'sapan', 'caylak'];
+const MODELS = ['armor', 'armor_kit', 'rifle'];
+const FACADES = ['facade001', 'facade006', 'facade018a', 'facade020a', 'facade021a', 'facade023a']; // ambientCG, CC0
 
 export function loadAssets(onProgress) {
   const manager = new THREE.LoadingManager();
@@ -19,6 +20,13 @@ export function loadAssets(onProgress) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
       if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
       assets.textures[key] = tex;
+    }));
+  }
+  assets.textures.facade = {};
+  for (const id of FACADES) {
+    const set = assets.textures.facade[id] = {};
+    for (const [key, srgb] of [['color', true], ['normal', false], ['rough', false], ['metal', false]]) jobs.push(texLoader.loadAsync(`assets/facade/${id}_${key}.jpg`).then((tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; if (srgb) tex.colorSpace = THREE.SRGBColorSpace; set[key] = tex;
     }));
   }
   for (const name of MODELS) {

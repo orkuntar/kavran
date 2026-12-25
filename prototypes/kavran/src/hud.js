@@ -72,7 +72,7 @@ export function createHud(G) {
   const cam = new THREE.Vector3();
   function drawFoes(P) {
     near.length = 0;
-    for (const e of G.enemies.list) { if (e.dead || e.def.still) continue; const d = e.pos.distanceTo(P.pos); if (d < 380) near.push([e, e.aware ? d * 0.5 : d]); }
+    for (const e of G.enemies.list) { if (e.dead || e.def.still || e.civil) continue; const d = e.pos.distanceTo(P.pos); if (d < 380) near.push([e, e.aware ? d * 0.5 : d]); }
     near.sort((a, b) => a[1] - b[1]);
     const w = innerWidth, h = innerHeight; let fi = 0, ti = 0;
     for (const [e] of near) {
@@ -139,6 +139,7 @@ export function createHud(G) {
     hitT -= dt; el.hitmark.style.opacity = hitT > 0 ? 1 : 0;
     // isaretler
     for (const m of markers) {
+      if (R.phase !== 'entry' || m.poi !== POIS[0]) { m.el.style.display = 'none'; continue; } // serbest dolasim: yalnizca inis sirasinda meydan isaretlenir
       const p = m.poi, core = p.core && G.scenery.cores.find((c) => c.poi === p);
       const here = core ? core.pos : v.set(p.x, p.y + 8, p.z).clone(), d = Math.round(P.pos.distanceTo(here));
       if (d < 45 || (core && core.taken)) { m.el.style.display = 'none'; continue; }
@@ -157,7 +158,7 @@ export function createHud(G) {
     }
     perkT -= dt; if (perkT <= 0) perkEl.style.display = 'none';
     [...alarmEl.children].forEach((c, i) => { if (i > 0) c.classList.toggle('on', i <= R.alarm); });
-    alarmEl.style.visibility = R.phase === 'entry' ? 'hidden' : 'visible';
+    alarmEl.style.display = 'none'; el.cores.style.display = 'none';
     // etkilesim
     el.prompt.classList.toggle('hidden', !promptText);
     if (promptText) { el.promptText.innerHTML = `<kbd>G</kbd>${promptText}`; el.promptFill.style.width = (promptFrac * 100) + '%'; }

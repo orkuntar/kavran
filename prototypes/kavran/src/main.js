@@ -10,7 +10,6 @@ import { tune, TUNE, TIERS, SETTINGS, ENEMIES, POIS, TEXT } from '../config.js';
 import { loadAssets } from './assets.js';
 import { createTerrain } from './terrain.js';
 import { createSky, SUN_DIR } from './sky.js';
-import { createScenery } from './scenery.js';
 import { createFx } from './fx.js';
 import { createAudio } from './audio.js';
 import { createInput } from './input.js';
@@ -19,13 +18,8 @@ import { createCameraRig } from './camera.js';
 import { createPlayer } from './player.js';
 import { createArmor } from './armor.js';
 import { createWeapons } from './weapons.js';
-import { createEnemies } from './enemies.js';
 import { createRound } from './round.js';
-import { createExtras } from './extras.js';
-import { createWorld } from './world.js';
-import { createFlora } from './flora.js';
-import { createRealm } from './realm.js';
-import { createFrontier } from './frontier.js';
+import { createCity } from './city.js';
 import { createAtlas } from './atlas.js';
 import { createHud } from './hud.js';
 import { createUi } from './ui.js';
@@ -65,18 +59,19 @@ async function boot() {
   G.input = createInput(G, canvas);
   G.rig = createCameraRig(G);
   G.fx = createFx(G, tier().particles);
-  G.scenery = createScenery(G, tier().shadow > 0);
-  G.flora = createFlora(G, tier().shadow > 0, tier().particles);
-  G.realm = createRealm(G, tier().shadow > 0, tier().particles);
+  // serbest dolasim: eski gorev dunyasi yok; bagli kodlar icin bos karsiliklar
+  const none = () => {};
+  G.scenery = { cores: [], arches: [], crystals: [], caches: [], nestSpots: [], gate: { open: false, pos: new THREE.Vector3(0, -999, 0) }, reset: none, update: none };
+  G.extras = { rings: [], shards: [], ringsGot: 0, shardsGot: 0, combo: 0, reset: none, step: none, update: none };
+  G.world = { sight: 1, storm: 0, races: [], racesWon: 0, relicsGot: 0, reset: none, step: none, update: none };
+  G.frontier = { towers: [], jets: [], logs: [], outposts: [], geysers: [], drafts: [], gas: [], pillars: [], reset: none, step: none, update: none };
+  G.realm = { zone: '', tunnels: [], landmarks: [], update: none };
   G.player = createPlayer(G);
   G.armor = createArmor(G, assets, tier().subdiv); scene.add(G.armor.group);
   G.weapons = createWeapons(G);
-  G.enemies = createEnemies(G, assets);
-  G.extras = createExtras(G);
   G.round = createRound(G);
   G.hud = createHud(G);
-  G.world = createWorld(G);
-  G.frontier = createFrontier(G, tier().shadow > 0);
+  G.city = createCity(G, tier().shadow > 0, tier().particles); G.enemies = G.city.targets;
   G.atlas = createAtlas(G);
   if (TOUCH) G.touch = createTouch(G);
   G.ui = createUi(G);
@@ -86,7 +81,7 @@ async function boot() {
   // kenar yumusatma: ara hedef 4 ornekli
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: tier().scale >= 1 ? 4 : 0 }));
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.55, 1.35); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.16, 0.4, 2.2); composer.addPass(bloom);
   const speedPass = new ShaderPass(SpeedShader); composer.addPass(speedPass);
   composer.addPass(new OutputPass());
   G.suit = createSuit(G); G.suit.attach(speedPass);
@@ -107,7 +102,7 @@ async function boot() {
   const photoTip = document.createElement('div'); photoTip.textContent = TEXT.photo; photoTip.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font:500 12px system-ui;letter-spacing:.1em;color:#fff;text-shadow:0 1px 4px #000;opacity:.75;display:none;pointer-events:none'; document.body.appendChild(photoTip);
   function step(h) { // bir sabit adim
     G.time += h; G.input.tick();
-    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h); G.extras.step(h); G.world.step(h); G.frontier.step(h);
+    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h);
   }
   function draw(dt) {
     const P = G.player;
@@ -122,17 +117,17 @@ async function boot() {
       photoPos.addScaledVector(focus, ((I.held('forward') ? 1 : 0) - (I.held('back') ? 1 : 0)) * sp); photoPos.x += -Math.cos(photoYaw) * ((I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0)) * sp; photoPos.z += Math.sin(photoYaw) * ((I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0)) * sp;
       photoPos.y += ((I.held('jump') ? 1 : 0) - (I.held('dive') ? 1 : 0)) * sp; photoPos.y = Math.max(photoPos.y, G.terrain.heightAt(photoPos.x, photoPos.z) + 0.6);
       G.rig.frame(photoPos, orbitTo.copy(photoPos).add(focus), 55);
-      G.realm.update(0, G.time); G.sky.update(0, G.time, P.center(focus), camera);
+      G.sky.update(0, G.time, P.center(focus), camera);
       if (CHEAP || !tier().bloom) renderer.render(scene, camera); else composer.render();
       return;
     }
     if (G.mode === 'figures') { /* sabit kamera */ }
     else if (G.mode === 'menu') { // menude: inis sekisinin cevresinde yavas tur
       const p = POIS[0], a = performance.now() * 0.00005;
-      G.rig.frame(orbitFrom.set(p.x + Math.cos(a) * 95, p.y + 34, p.z + Math.sin(a) * 95), orbitTo.set(p.x, p.y + 10, p.z), 55);
+      G.rig.frame(orbitFrom.set(p.x * 0.5 + Math.cos(a) * 520, p.y + 150, p.z * 0.5 + Math.sin(a) * 520), orbitTo.set(0, p.y + 60, 0), 55);
     } else if (G.freeCam) { const c = G.freeCam; G.rig.frame(orbitFrom.set(P.pos.x + c[0], P.pos.y + c[1], P.pos.z + c[2]), orbitTo.set(P.pos.x, P.pos.y + (c[3] ?? 1), P.pos.z), 40); } // denetim icin serbest kamera
     else G.rig.update(dt);
-    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.flora.update(dt, G.time); G.realm.update(dt, G.time); if (G.mode !== 'figures') G.frontier.update(dt, G.time); G.fx.update(dt); }
+    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.fx.update(dt); G.terrain.material.userData.uniforms.uTime.value = G.time; }
     G.sky.update(dt, G.time, P.center(focus), camera);
     if (G.mode === 'play' || G.mode === 'end') G.hud.update(dt);
     G.audio.update(dt);
@@ -187,7 +182,7 @@ function setupFigures() {
   const spots = [{ name: 'Zırh (oyuncu)', x: -8, top: 2.3 }];
   G.armor.pose(p.x - 8, y, p.z, 0);
   types.forEach((type, i) => {
-    const x = -3.5 + i * 5.2, e = G.enemies.spawn(type, p.x + x, p.z, { alt: 2.5 });
+    const x = -3.5 + i * 5.2, e = G.enemies.spawn(type, p.x + x, p.z, { alt: 2.5 }); if (!e) return;
     e.pos.y = y + (e.def.air ? 2.2 : 0); e.yaw = 0; e.view.g.position.copy(e.pos); e.view.g.rotation.y = 0;
     spots.push({ name: e.def.name, x, top: e.def.height + 0.9 + (e.def.air ? 1 : 0) });
   });

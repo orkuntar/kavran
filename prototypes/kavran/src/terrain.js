@@ -38,24 +38,13 @@ function baseHeight(x, z) {
   const w = fbm(x * 0.0011 + 3.1, z * 0.0011 - 7.7, 4);
   return terraces(x, z, Math.abs(w * 2 - 1));
 }
+// sehir: duz zemin; cevresinde ufku kapatan daglar
+export const GROUND = 60, CITY = 1440, PITCH = 120, ROAD = 13, WALK = 18; // yol ekseni araligi, yol ve kaldirim yari genisligi
 function rawHeight(x, z) {
-  let h = baseHeight(x, z) + (fbm(x * 0.021, z * 0.021, 3) - 0.5) * 6;
   const m = Math.max(Math.abs(x), Math.abs(z));
-  h += smooth(1480, 1820, m) * 230 * (0.55 + 0.6 * fbm(x * 0.002 + 5, z * 0.002 + 9, 3)); // cevre daglari
+  if (m < CITY + 30) return GROUND;
+  let h = GROUND + smooth(CITY + 30, 1850, m) * (baseHeight(x, z) * 0.75 + 70 + 150 * fbm(x * 0.002 + 5, z * 0.002 + 9, 3));
   h -= smooth(2500, 3600, m) * 170;
-  { // tuz duzlugu: genis, duz bir taban
-    const b = BIOMES[0], d = Math.hypot(x - b.x, z - b.z);
-    if (d < b.r * 0.9) { if (b.y === undefined) b.y = Math.round(baseHeight(b.x, b.z)); h = lerp(h, b.y + (fbm(x * 0.03, z * 0.03, 2) - 0.5) * 1.2, (1 - smooth(b.r * 0.42, b.r * 0.9, d)) * 0.92); }
-  }
-  for (const p of POIS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r2) h = lerp(h, p.h, 1 - smooth(p.r1, p.r2, d)); }
-  for (const p of POOLS) {
-    const d = Math.hypot(x - p.x, z - p.z);
-    if (d < p.r + 46) {
-      if (p.y === 0) p.y = Math.round(baseHeight(p.x, p.z));
-      h = lerp(h, p.y + 0.5, 1 - smooth(p.r + 2, p.r + 46, d));
-      h = lerp(h, p.y - 3.2, 1 - smooth(p.r - 9, p.r + 1, d));
-    }
-  }
   return h;
 }
 
@@ -152,10 +141,25 @@ function rockMaterial(tex, textures) {
         kvCol = mix(kvCol, mix(vec3(0.16, 0.21, 0.09), vec3(0.25, 0.2, 0.12), nB.g) * (0.5 + kvG * 2.2), bWood * (1.0 - rockK * 0.75));
         kvCol = mix(kvCol, mix(vec3(0.62, 0.56, 0.16), vec3(0.34, 0.4, 0.2), nB.r) * (0.5 + kvG * 1.7), bSulf * 0.8);
         kvCol = mix(kvCol, kvCol * vec3(1.28, 0.74, 0.6), bRed * 0.75);
+        // ---- sehir zemini: asfalt yol, serit cizgileri, kaldirim, beton parsel ----
+        float kvCity = 1.0 - smoothstep(1440.0, 1475.0, max(abs(vWPos.x), abs(vWPos.z)));
+        vec2 kvRd = abs(mod(vWPos.xz + 60.0, 120.0) - 60.0); float kvRm = min(kvRd.x, kvRd.y), kvRx = max(kvRd.x, kvRd.y);
+        float kvRoad = 1.0 - smoothstep(12.6, 13.0, kvRm), kvWalk = (1.0 - smoothstep(17.6, 18.0, kvRm)) * (1.0 - kvRoad);
+        float kvAlong = kvRd.x < kvRd.y ? vWPos.z : vWPos.x;
+        float kvDash = (1.0 - smoothstep(0.14, 0.24, kvRm)) * step(0.5, fract(kvAlong / 9.0)) * step(20.0, kvRx);
+        float kvEdge = (1.0 - smoothstep(0.1, 0.2, abs(kvRm - 8.6))) * step(20.0, kvRx) * 0.6;
+        float kvZebra = step(13.5, kvRx) * step(kvRx, 17.0) * kvRoad * step(0.5, fract((kvRd.x < kvRd.y ? vWPos.x : vWPos.z) / 1.6));
+        vec3 kvAsph = vec3(0.075, 0.078, 0.085) * (0.75 + nB.g * 0.5 + nA.r * 0.3);
+        kvAsph = mix(kvAsph, vec3(0.72, 0.7, 0.62), clamp(kvDash + kvEdge + kvZebra * 0.8, 0.0, 1.0) * (0.55 + nB.r * 0.45) * (1.0 - kvFar * 0.6));
+        vec2 kvTile = abs(fract(vWPos.xz / 2.0) - 0.5);
+        vec3 kvPave = vec3(0.4, 0.39, 0.37) * (0.8 + nB.r * 0.35) * (1.0 - step(0.47, max(kvTile.x, kvTile.y)) * 0.25 * (1.0 - kvFar));
+        vec3 kvLot = vec3(0.24, 0.245, 0.25) * (0.8 + nB.g * 0.4 + nA.g * 0.2);
+        vec3 kvStreet = mix(mix(kvLot, kvPave, kvWalk), kvAsph, kvRoad);
+        kvCol = mix(kvCol, kvStreet, kvCity); rockK *= 1.0 - kvCity;
         // kum dalgalari ve cakil: yakinda zemine ayrinti
         float ripple = sin((vWPos.x * 0.8 + vWPos.z * 0.45) * 2.2 + nA.g * 14.0) * 0.5 + 0.5;
         float pebble = smoothstep(0.71, 0.78, texture2D(uNoise, vWPos.xz * 0.37).g);
-        kvCol *= 1.0 - (1.0 - rockK) * (1.0 - kvFar) * (ripple * 0.1 * (1.0 - bWood) + pebble * 0.3);
+        kvCol *= 1.0 - (1.0 - rockK) * (1.0 - kvFar) * (1.0 - kvCity) * (ripple * 0.1 * (1.0 - bWood) + pebble * 0.3);
         float snow = smoothstep(221.0, 231.0, vWPos.y + (nB.r - 0.5) * 8.0 + (nA.b - 0.5) * 12.0) * smoothstep(0.42, 0.12, slope);
         kvCol = mix(kvCol, vec3(0.9, 0.93, 0.98) * (0.75 + kvG * 0.5), snow);
         // bulut golgeleri: yavasca kayar
@@ -165,16 +169,16 @@ function rockMaterial(tex, textures) {
           kvCol = mix(kvCol, uTrav * (0.2 + mix(kvSl, kvLum, rockK) * 0.95), vColor.r * 0.6);
           kvCol *= mix(0.5, 1.0, vColor.b) * mix(0.6, 1.0, vColor.g);
         #endif
-        kvCol *= mix(1.0, mix(sandM.r, rockM.r, rockK), 0.6 * (1.0 - kvFar));
+        kvCol *= mix(1.0, mix(sandM.r, rockM.r, rockK), 0.6 * (1.0 - kvFar) * (1.0 - kvCity));
         diffuseColor.rgb = kvCol;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(sandM.g, rockM.g, rockK), 0.55, 1.0);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(mix(sandM.g, rockM.g, rockK), 0.55, 1.0), 0.78 - kvRoad * 0.18, kvCity);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 kvSn = texture2D(uSandN, vWPos.xz * 0.11).xyz * 2.0 - 1.0;
-        vec3 kvPn = mix(vec3(kvSn.x, 0.0, kvSn.y) * 1.1, kvTriN(uRockN, vWPos * 0.06, kvBw) * 1.5, rockK) * (1.0 - 0.6 * kvFar)
+        vec3 kvPn = mix(vec3(kvSn.x, 0.0, kvSn.y) * (1.1 - kvCity * 0.85), kvTriN(uRockN, vWPos * 0.06, kvBw) * 1.5, rockK) * (1.0 - 0.6 * kvFar)
                   + kvTriN(uRockN, vWPos * 0.013, kvBw) * 0.9 * rockK + kvTriN(uNorm, vWPos * 0.006, kvBw) * 0.4 * rockK;
         normal = normalize((viewMatrix * vec4(normalize(kvWN + kvPn), 0.0)).xyz);`)
       .replace('#include <fog_fragment>', `
-        float kvMist = (1.0 - exp(-vFogDepth * 0.0007)) * smoothstep(110.0, -10.0, vWPos.y) * 0.34;
+        float kvMist = (1.0 - exp(-vFogDepth * 0.0007)) * smoothstep(110.0, -10.0, vWPos.y) * 0.1;
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, kvMist);
         #include <fog_fragment>`);
   };
@@ -243,10 +247,24 @@ export function createTerrain(scene, textures, sunDir) {
     for (let a = Math.floor((x - r) / 100); a <= Math.floor((x + r) / 100); a++) for (let b = Math.floor((z - r) / 100); b <= Math.floor((z + r) / 100); b++) {
       const k = a * 1000 + b; if (!T.grid.has(k)) T.grid.set(k, []); T.grid.get(k).push(c);
     }
+    return c;
   };
+  // kutu: binalar. Eksenlere hizali; roof: ustune inilen yukseklik
+  T.addBox = (x, z, hx, hz, base, top) => {
+    const c = { x, z, r: Math.hypot(hx, hz), hx, hz, base, top, roof: top + 0.4, box: true }; T.colliders.push(c);
+    for (let a = Math.floor((x - hx - 2) / 100); a <= Math.floor((x + hx + 2) / 100); a++) for (let b = Math.floor((z - hz - 2) / 100); b <= Math.floor((z + hz + 2) / 100); b++) {
+      const k = a * 1000 + b; if (!T.grid.has(k)) T.grid.set(k, []); T.grid.get(k).push(c);
+    }
+    return c;
+  };
+  T.cell = (x, z) => T.grid.get(Math.floor(x / 100) * 1000 + Math.floor(z / 100));
   T.hitCollider = (x, y, z, r = 0) => {
-    const list = T.grid.get(Math.floor(x / 100) * 1000 + Math.floor(z / 100)); if (!list) return null;
-    for (const c of list) { if (y > c.top || y < c.base - 3) continue; const dx = x - c.x, dz = z - c.z, rr = c.r + r; if (dx * dx + dz * dz < rr * rr) return c; }
+    const list = T.cell(x, z); if (!list) return null;
+    for (const c of list) {
+      if (y > c.top || y < c.base - 3) continue; const dx = x - c.x, dz = z - c.z;
+      if (c.box) { if (Math.abs(dx) < c.hx + r && Math.abs(dz) < c.hz + r) return c; continue; }
+      const rr = c.r + r; if (dx * dx + dz * dz < rr * rr) return c;
+    }
     return null;
   };
   T.removeCollider = (c) => { T.colliders = T.colliders.filter((o) => o !== c); for (const list of T.grid.values()) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
@@ -255,6 +273,8 @@ export function createTerrain(scene, textures, sunDir) {
   T.addPlatform = (x, z, r, y) => { const p = { x, z, r, y }; T.platforms.push(p); return p; };
   T.floorAt = (x, y, z) => {
     let g = T.groundAt(x, z);
+    const list = T.cell(x, z);
+    if (list) for (const c of list) if (c.box && c.roof > g && y >= c.roof - 2.5 && Math.abs(x - c.x) < c.hx && Math.abs(z - c.z) < c.hz) g = c.roof;
     for (const p of T.platforms) { if (y < p.y - 2.5 || p.y < g) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < p.r * p.r) g = p.y; }
     return g;
   };

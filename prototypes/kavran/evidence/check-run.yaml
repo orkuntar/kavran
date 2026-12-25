@@ -67,3 +67,8 @@ iteration_7:   # gosterge duzeni, akim suresi, dusman gorunurlugu, yeni efektler
   measured: {akim_suresi_sn: 18, dokunmatik: {cubuk_ileri: true, bakis: true, ates_mermi: 3, seyir: cruise}}
   looked: yerde dovus (bildirim sutunu, dusman oklari, tehdit oku, silah yuvalari), ucusta boost ve patlama, 812x375 dokunmatik menu ve oyun
   not_assessed: [gercek telefon (parmakla oynanis, tam ekran, yatay kilit, kare hizi), gercek fare ve klavye, dar ekranda ust seridin sigmasi, yanik izi ve enkazin yakindan gorunusu, harita ekrani dokunmatikte isaret koyma]
+iteration_8:   # sehir haritasi, serbest dolasim, fotograf dokulu binalar, isabet yerinde yikim; elle denetlendi
+  boots: pass
+  measured: {bina: 1408, mermi_hasari: 28, patlama_deligi: acildi, yangin_ve_duman: var, cokus: enkaz_kaldi, yaya_ezildi: 2, yeniden_baslat: binalar_geri_geldi}
+  looked: sokaktan tugla cephe, yuksekten sehir, yakindan patlama deligi (katlar, alev, kara duman), cokus ortasi, enkaz
+  not_assessed: [gercek fare ve klavye, gercek ekran kartinda kare hizi, bomba atarin gercek tusu, binaya ve araca carpma, cati ve enkaz ustunde yurume, gece pencereleri, telefon, dusuk kalite, mermi deliklerinin yakindan gorunusu, son enkaz ayarindan sonraki gorunum, arac ve yaya modelleri hala basit]

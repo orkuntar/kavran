@@ -77,6 +77,7 @@ export function createWeapons(G) {
   const nrm = new V3(), side = new V3(), p2 = new V3(), p3 = new V3();
   // yuzeye isabet: kivilcim, toz, halka
   function impact(p, c, size) {
+    if (G.city) G.city.hit(p, size * tune.cityBullet); // binalar ve sokak esyalari da hasar alir
     G.fx.sparks(p, Math.round(5 * size), c, 6 + size * 3, 0.35); G.fx.puff(p, 1, 0.5 * size, [0.7, 0.62, 0.5], 0.3, 0.8);
     if (p.y - T.heightAt(p.x, p.z) < 1.5) G.fx.ring(p2.copy(p).addScaledVector(T.normalAt(p.x, p.z, nrm), 0.15), 0.9 * size, 0.22, nrm.clone(), 0xffe2b0);
     G.fx.glow(p, c, 0.5 * size, 0.08); G.fx.flash(p, c, 0.9 * size, 0.06);
@@ -168,7 +169,7 @@ export function createWeapons(G) {
     camPos.copy(G.camera.position); G.rig.forward(aim);
     const found = [];
     for (const e of G.enemies.list) {
-      if (e.dead) continue;
+      if (e.dead || e.ped) continue; // fuzeler yalnizca araclara kilitlenir
       tmp.copy(e.center).sub(camPos); const d = tmp.length(); if (d > tune.missileRange) continue;
       const cos = tmp.dot(aim) / d; if (cos < tune.missileCone) continue;
       found.push({ e, score: cos - d / tune.missileRange * 0.1 });
@@ -273,7 +274,7 @@ export function createWeapons(G) {
       for (const e of G.enemies.list) if (!e.dead && e.center.distanceTo(s.pos) < e.def.radius + 0.4) { boom = true; direct = e; break; }
       if (boom) {
         if (s.kind === 'bomb') { G.fx.explode(s.pos, 'M'); G.enemies.area(s.pos, tune.bombRadius, tune.bombArea, direct, tune.bombDirect); }
-        else { G.fx.explode(s.pos, 'S'); if (direct) G.enemies.damage(direct, tune.missileDamage, s.pos, s.vel); G.enemies.area(s.pos, 3, tune.missileDamage * 0.4, direct, 0); }
+        else { G.fx.explode(s.pos, 'S'); if (direct) G.enemies.damage(direct, tune.missileDamage, s.pos, s.vel); G.enemies.area(s.pos, 5, tune.missileDamage * 2, direct, 0); }
         retire(s);
       }
     }

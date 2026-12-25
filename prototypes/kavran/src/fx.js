@@ -16,7 +16,10 @@ function particlePool(scene, capacity, additive, star = false) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { uScale: { value: 600 } },
     vertexShader: `attribute vec4 color; attribute float size; varying vec4 vColor; uniform float uScale;
-      void main(){ vColor = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(size * uScale / max(0.1, -mv.z), 420.0); }`,
+      void main(){ vColor = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        // kameraya yakin parcacik ekrani kaplamasin: yaklastikca soner, boyu sinirlanir
+        vColor.a *= smoothstep(${star ? '3.0, 16.0' : '1.5, 9.0'}, -mv.z);
+        gl_PointSize = min(size * uScale / max(0.1, -mv.z), ${star ? '150.0' : '230.0'}); }`,
     fragmentShader: `varying vec4 vColor;
       void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; vec2 q = abs(gl_PointCoord - 0.5) * 2.0;
         float a = ${star ? '(pow(max(0.0, 1.0 - d), 2.4) * 1.3 + max(0.0, 1.0 - q.y * 11.0) * pow(max(0.0, 1.0 - q.x), 2.0) + max(0.0, 1.0 - q.x * 11.0) * pow(max(0.0, 1.0 - q.y), 2.0) * 0.7)' : additive ? 'pow(max(0.0, 1.0 - d), 1.6)' : 'smoothstep(1.0, 0.25, d)'} * vColor.a; if (a < 0.004) discard;
@@ -74,6 +77,9 @@ export function createFx(G, quality = 1) {
     for (let i = 0; i < many(3); i++) smoke.emit(x + rnd(0.8), y + 0.2, z + rnd(0.8), rnd(2.5), 0.6 + Math.random() * 1.5, rnd(2.5), c[0], c[1], c[2], water ? 0.35 : 0.3, size * (0.8 + Math.random() * 0.8), 1 + Math.random(), -0.2, 1.4);
   };
 
+  // uzun omurlu duman sutunu (yangin, cokme tozu) ve alev dili
+  F.plume = (p, size, c, alpha, rise, life, vx = 0, vz = 0) => smoke.emit(p.x, p.y, p.z, vx + rnd(0.8), rise, vz + rnd(0.8), c[0], c[1], c[2], alpha, size, life, -0.25, 0.45);
+  F.flame = (p, size) => fire.emit(p.x, p.y, p.z, rnd(0.6), 2 + Math.random() * 2.5, rnd(0.6), 1, 0.5 + Math.random() * 0.25, 0.12, 0.85, size, 0.35 + Math.random() * 0.35, -2.5, 0.8);
   // yildiz parlamasi: namlu atesi, isabet, patlama cekirdegi
   F.flash = (p, c, size, life = 0.08) => stars.emit(p.x, p.y, p.z, 0, 0, 0, c[0], c[1], c[2], 1, size, life);
   // kor: yavasca yukselen, uzun omurlu kivilcimlar
@@ -87,7 +93,7 @@ export function createFx(G, quality = 1) {
       if (spheres.length >= 8) return;
       const mat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color() }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
         vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform vec3 uColor; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6) * uA; gl_FragColor = vec4(uColor * f * 1.6, f); }' });
+        fragmentShader: 'uniform vec3 uColor; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6) * uA; gl_FragColor = vec4(uColor * f * 0.8, f); }' });
       s = { mesh: new THREE.Mesh(sphereGeo, mat), life: 0 }; s.mesh.frustumCulled = false; s.mesh.renderOrder = 7; scene.add(s.mesh); spheres.push(s);
     }
     s.mesh.material.uniforms.uColor.value.set(color); s.mesh.position.copy(p); s.radius = radius; s.life = s.max = life; s.mesh.visible = true;
@@ -161,11 +167,11 @@ export function createFx(G, quality = 1) {
 
   F.explode = (p, sizeKey) => {
     const e = EXPLOSIONS[sizeKey], r = e.radius;
-    F.glow(p, [1, 0.85, 0.6], r * 1.6, 0.18); F.glow(p, [1, 0.5, 0.2], r * 1.1, 0.3);
+    F.glow(p, [1, 0.85, 0.6], r * 1.1, 0.14); F.glow(p, [1, 0.5, 0.2], r * 0.9, 0.24);
     F.sparks(p, e.sparks, [1, 0.72, 0.38], 9 + r * 2.2, 0.8);
     for (let i = 0; i < many(e.sparks * 0.5); i++) fire.emit(p.x + rnd(r * 0.3), p.y + rnd(r * 0.3), p.z + rnd(r * 0.3), rnd(r), rnd(r) + r * 0.4, rnd(r), 1, 0.55 + Math.random() * 0.25, 0.2, 0.9, r * (0.25 + Math.random() * 0.35), 0.35 + Math.random() * 0.3, -2, 2.5);
     F.puff(p, e.smoke, r * 0.6, [0.2, 0.18, 0.17], 0.36, 2.8, r * 0.45); // duman ince tutulur: dusmani ortmesin
-    F.flash(p, [1, 0.86, 0.6], r * 3.2, 0.12); F.sphere(p, r * 1.35, 0.32, 0xffb070); F.embers(p, e.sparks * 0.6, [1, 0.55, 0.2], r * 0.5);
+    F.flash(p, [1, 0.86, 0.6], r * 2.0, 0.1); F.sphere(p, r * 1.35, 0.32, 0xffb070); F.embers(p, e.sparks * 0.6, [1, 0.55, 0.2], r * 0.5);
     F.debris(p, Math.round(e.sparks * 0.35), 7 + r * 1.3, 0.1 + r * 0.03); F.scorch(p, r);
     if (G.suit && p.distanceTo(G.player.pos) < 260) G.suit.shock(p, Math.min(1.4, 0.25 + r * 0.09));
     F.ring(p, r * 1.5, 0.35, new V3(0, 1, 0), 0xffd9a0); F.light(p, 0xffb060, e.light, 0.3);

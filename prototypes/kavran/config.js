@@ -16,7 +16,7 @@ export const TUNE = {
   boostKick: t(18, 0, 40, 1), kickCost: t(6, 0, 20, 1), kickCooldown: t(1.6, 0.3, 5, 0.1), overSpeed: t(128, 80, 180, 2), overRamp: t(2.6, 0.8, 6, 0.1), overCost: t(0.9, 0, 3, 0.1),
   surgeStep: t(9, 0, 25, 1), surgeMax: t(48, 0, 90, 2), surgeTime: t(18, 2, 40, 1), surgeFade: t(2, 0.5, 12, 0.5), foeRim: t(1.5, 0, 4, 0.1), surgeKill: t(4, 0, 15, 1), sonicSpeed: t(104, 70, 150, 2), jetSpeed: t(165, 100, 240, 5), speedCap: t(190, 120, 260, 5),
   diveSpeed: t(112, 50, 160, 1), diveGain: t(9, 0, 25, 1), divePitch: t(-20, -60, -5, 1), diveTurn: t(75, 30, 160, 5),
-  glideSink: t(7, 2, 15, 0.5), glideSpeed: t(14, 6, 30, 1), stunTime: t(0.35, 0, 1, 0.05), crashDamage: t(18, 0, 60, 2),
+  glideSink: t(7, 2, 15, 0.5), glideSpeed: t(14, 6, 30, 1), stunTime: t(0.35, 0, 1, 0.05), crashDamage: t(6, 0, 60, 2),
   windRise: t(20, 5, 40, 1), windGain: t(25, 0, 60, 5),
   ceiling: t(760, 300, 1000, 10), ceilingWarn: t(700, 200, 950, 10), bound: t(1500, 800, 1800, 50),
   entryHeight: t(1500, 600, 3000, 50), entrySpeed: t(75, 40, 120, 5), entrySteer: t(48, 10, 90, 2), entryEndAgl: t(300, 100, 600, 10),
@@ -65,6 +65,8 @@ export const TUNE = {
   loopTime: t(1.15, 0.6, 2.5, 0.05), flipTime: t(0.8, 0.4, 2, 0.05), stuntCost: t(10, 0, 30, 1), stuntCooldown: t(0.4, 0, 2, 0.05), brakeSpeed: t(0.5, 0.2, 1, 0.05), brakeTurn: t(2.3, 1, 4, 0.1),
   slingTime: t(1.8, 0, 4, 0.1), chainTime: t(5, 2, 10, 0.5), chainPressure: t(4, 0, 12, 1),
   dayLength: t(540, 120, 1800, 30),
+  // ---- sehir: yikim ----
+  cityBullet: t(28, 5, 120, 1), cityBlast: t(3, 0.5, 10, 0.5), cityRam: t(4, 0, 12, 0.5), cityPeds: t(110, 0, 160, 10), cityCars: t(55, 0, 90, 5),
   alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 
@@ -109,7 +111,7 @@ export const SETTINGS = { tier: 'yuksek', sens: 1, invertY: false, shake: true, 
 
 // Yerlesim: bes nokta (x, z, duzlestirilmis yukseklik, ic ve dis yaricap)
 export const POIS = [
-  { name: 'İniş Sekisi', x: -1000, z: 900, h: 62, r1: 70, r2: 210 },
+  { name: 'İniş Meydanı', x: -1020, z: 900, h: 62, r1: 70, r2: 210 },
   { name: 'Kırık Yelken', x: -300, z: -200, h: 34, r1: 80, r2: 220, core: true },
   { name: 'Havuz Kubbesi', x: 800, z: 500, h: 46, r1: 60, r2: 230, core: true },
   { name: 'İkiz İğne', x: 700, z: -900, h: 84, r1: 70, r2: 210, core: true },
@@ -122,10 +124,7 @@ export const BIOMES = [
   { id: 'sulf', name: 'KÜKÜRT GÖLLERİ', x: 1150, z: -300, r: 430, fog: [0.74, 0.72, 0.42] },
   { id: 'red', name: 'KIZIL KANYON', x: -250, z: -1150, r: 520, fog: [0.82, 0.56, 0.44] },
 ];
-export const POOLS = [
-  { x: 870, z: 430, r: 34, y: 45 }, { x: 760, z: 590, r: 26, y: 45 }, { x: 905, z: 560, r: 20, y: 45 }, { x: 690, z: 420, r: 22, y: 45 },
-  { x: -120, z: 380, r: 40, y: 0 }, { x: 250, z: -330, r: 30, y: 0 }, { x: -620, z: 250, r: 28, y: 0 }, { x: 220, z: 1010, r: 36, y: 0 },
-];
+export const POOLS = []; // sehirde golet yok
 export const WINDS = [
   { x: -620, z: 420, r: 16 }, { x: 150, z: 120, r: 16 }, { x: 360, z: -620, r: 16 }, { x: -520, z: -640, r: 16 },
   { x: 1050, z: -150, r: 16 }, { x: 300, z: 760, r: 16 }, { x: -1150, z: -250, r: 16 },
@@ -166,11 +165,11 @@ export const QUESTS = [
 
 // Metinler: ilk dil Turkce
 export const TEXT = {
-  title: 'KAVRAN', sub: 'Rüzgâr gezegeni', play: 'ATLA', settings: 'AYARLAR', back: 'GERİ', resume: 'DEVAM', toMenu: 'ANA MENÜ', again: 'YENİDEN İN',
+  title: 'KAVRAN', sub: 'Serbest dolaşım · yıkılabilir şehir', play: 'ATLA', settings: 'AYARLAR', back: 'GERİ', resume: 'DEVAM', toMenu: 'ANA MENÜ', again: 'YENİDEN İN',
   paused: 'DURAKLATILDI', loading: 'Yükleniyor', win: 'KALKIŞ BAŞARILI',
   states: { ground: 'YER', hover: 'ASILI', cruise: 'SEYİR', boost: 'BOOST', dive: 'DALIŞ', glide: 'SÜZÜLME', entry: 'ATMOSFER İNİŞİ', dead: '' },
   weapons: { rifle: 'TÜFEK', bomb: 'BOMBA ATAR', shotgun: 'SAÇMA', rail: 'RAY TÜFEĞİ', arc: 'ŞİMŞEK', missile: 'OMUZ FÜZESİ' }, charging: 'DOLUYOR', pierce: 'DELİP GEÇTİ',
-  objEntry: 'İniş yönünü seç', objCores: 'Basınç çekirdeklerini sök', objGate: 'Kapı açık: çık ya da kalan çekirdekleri al',
+  objEntry: 'İniş yönünü seç', objFree: 'SERBEST DOLAŞIM', cityDown: 'BİNA YIKILDI', cityStats: ['Yıkım', 'Bina', 'Araç', 'Yaya'], objCores: 'Basınç çekirdeklerini sök', objGate: 'Kapı açık: çık ya da kalan çekirdekleri al',
   objDefend: 'Kapıyı savun', objLaunch: 'Kapıda kalkışı başlat',
   extract: 'Çekirdeği sök', gateStart: 'Çıkış savunmasını başlat', gateLaunch: 'Kalkış', needCore: 'Kapı ilk çekirdekle açılır',
   coreTaken: 'ÇEKİRDEK SÖKÜLDÜ · Bekçi baskısı arttı', gateOpen: 'ÇIKIŞ KAPISI AÇILDI', outside: 'Kapıya geri dön',
