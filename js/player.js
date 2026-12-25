@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { subdivide } from './subdivide.js';
 import { FLIGHT as F, DODGE, PLAYER, T } from './data.js';
 
 // klibin ustune eklenen kemik acilari (radyan, kemigin yerel x, y, z ekseni)
@@ -74,7 +75,10 @@ function buildArmor(G) {
     o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o), k = H / (bb.max.y - bb.min.y);
     o.scale.setScalar(k); o.position.y = -1.07 - bb.min.y * k;
     const mats = { Swat: mk(0x7d452f, 0.55, 0.75), Swat_Black: mk(0x23272c, 0.5, 0.85), Skin: mk(0xd9d2c2, 0.6, 0.3), Visor: eyeM };
-    o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.frustumCulled = false; c.material = mats[c.material.name] || mats.Swat_Black; } });
+    const lv = G.settings.tier === 'dusuk' ? 1 : 2; let t0 = 0, t1 = 0; // poligon artirma: dusuk kademede 4 kat, digerlerinde 16 kat
+    o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.frustumCulled = false; c.material = mats[c.material.name] || mats.Swat_Black;
+      t0 += (c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3; c.geometry = subdivide(c.geometry, lv); t1 += c.geometry.attributes.position.count / 3; } });
+    A.tris = [t0, t1];
     tilt.traverse((c) => { if (c.isMesh && c !== tl.flame && c !== tl.inner && c !== tr.flame && c !== tr.inner) c.visible = false; });
     tilt.add(o); tilt.updateMatrixWorld(true);
     const bone = (n) => o.getObjectByName(n) || o.getObjectByName(n.replace('.', ''));
@@ -96,9 +100,16 @@ function buildArmor(G) {
     const hand = bone('Wrist.R'), gun = new THREE.Group(); attach(hand, gun); gun.rotation.x = -Math.PI / 2;
     const gb = box(0.06, 0.13, 0.42, anth, 0, 0, 0.1, gun); cyl(0.018, 0.018, 0.36, anth, 0, 0.025, 0.48, gun, 8).rotation.x = Math.PI / 2; box(0.045, 0.16, 0.07, anth, 0, -0.12, 0.06, gun); box(0.05, 0.09, 0.2, rust, 0, 0.0, -0.18, gun);
     // namlu alevi
-    const flash = new THREE.Group(), fmat = new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const fc = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8, 1, true), fmat); fc.rotation.x = -Math.PI / 2; fc.position.z = 0.2; flash.add(fc);
-    for (let i = 0; i < 3; i++) { const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.09), fmat); fp.rotation.z = i * 1.047; flash.add(fp); }
+    // yildiz bicimli, kameraya donuk alev: SoldierThirdPersonThreeJS (MIT) GunFX.js MuzzleFlash golgelendiricisinden uyarlama
+    const flash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0xbfe4ff) }, uStrength: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uColor; uniform float uStrength; varying vec2 vUv;
+        void main(){ vec2 p = vUv * 2.0 - 1.0; float core = pow(max(0.0, 1.0 - length(p)), 2.6);
+          float star = pow(max(0.0, 1.0 - abs(p.y) * 3.2), 8.0) * max(0.0, 1.0 - abs(p.x)) + pow(max(0.0, 1.0 - abs(p.x) * 3.2), 8.0) * max(0.0, 1.0 - abs(p.y));
+          gl_FragColor = vec4(uColor * (core * 2.4 + star * 1.6) * uStrength, 1.0); }`,
+      blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, fog: false }));
+    flash.frustumCulled = false;
     flash.visible = false; muzzle.add(flash); A.flash = flash;
     // gercek tufek modeli (CC0); yuklenince kodla cizilen tufek gizlenir
     new GLTFLoader().load('assets/models/rifle.glb', (gg) => {
@@ -386,7 +397,8 @@ export function createPlayer(G) {
         A.gun.visible = !(fl || st === 'entry'); const gs = A.gun.scale.x, rel = G.combat && G.combat.reloadT > 0 ? Math.sin(Math.min(1, G.combat.reloadT) * Math.PI) : 0;
         A.gun.position.set(0, -P.recoil * 0.035 * gs, 0); A.gun.rotation.set(-Math.PI / 2 - P.recoil * 0.06, 0, rel * 0.9);
         P.flashT = (P.flashT || 0) - dt; A.flash.visible = P.flashT > 0 && A.gun.visible;
-        if (A.flash.visible) { A.flash.rotation.z = Math.random() * 6.28; A.flash.scale.setScalar(0.7 + Math.random() * 0.8); }
+        if (A.flash.visible) { const k = Math.min(1, P.flashT / 0.05), k2 = k * k; A.flash.parent.getWorldQuaternion(pq).invert(); A.flash.quaternion.copy(pq).multiply(G.camera.quaternion); A.flash.rotateZ(Math.random() * Math.PI);
+          A.flash.material.uniforms.uStrength.value = 0.5 + k2; A.flash.scale.setScalar((G.combat.weapon === 'launcher' ? 1.5 : 0.95) * (0.7 + k2 * 0.5)); }
       }
       A.tilt.position.y = 1.07;
     }

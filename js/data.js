@@ -43,7 +43,7 @@ export const PLAYER = { shield: 100, armor: 150, shieldDelay: 4, shieldRate: 45,
 export const ENEMIES = {
   kazici: { name: 'Kazıcı', ground: true, hp: 220, speed: 11, radius: 2.6, windup: 0.6, lungeSpeed: 30, lungeTime: 0.5,
     lungeRange: 15, damage: 30, boom: 'M', drop: 1, dropAmount: 25 },
-  siper: { name: 'Siper', ground: true, hp: 420, speed: 3, radius: 3.4, range: 60, fireEvery: 2.8, telegraph: 0.7,
+  siper: { name: 'Siper', fanEvery: 3, fan: [-0.28, -0.14, 0, 0.14, 0.28], fanLead: 0.85, fanDamage: 0.45, ground: true, hp: 420, speed: 3, radius: 3.4, range: 60, fireEvery: 2.8, telegraph: 0.7,
     boltSpeed: 28, damage: 45, splash: 25, splashR: 3.5, frontBlock: 0.1, frontArea: 0.3, boom: 'L', drop: 1, dropAmount: 50 },
   sapan: { name: 'Sapan', ground: false, hp: 60, speed: 16, radius: 1.2, orbit: 26, burst: 3, burstEvery: 1.3,
     boltSpeed: 70, damage: 5, boom: 'S', drop: 0.25, dropAmount: 15 },
@@ -88,7 +88,7 @@ export const TIERS = {
 
 export const KEYS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dive: 'KeyC', cruise: 'ShiftLeft',
-  dodgeL: 'KeyQ', dodgeR: 'KeyE', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', weapon1: 'Digit1', weapon2: 'Digit2',
+  dodgeL: 'KeyQ', dodgeR: 'KeyE', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', weapon1: 'Digit1', weapon2: 'Digit2',
   fire: 'Mouse0', aim: 'Mouse2',
 };
 
@@ -103,7 +103,7 @@ export const T = {
   title: 'KAVRAN', sub: 'Rüzgâr gezegeni · ilk demo', jump: 'ATLA', settings: 'AYARLAR', quit: 'ÇIK', bye: 'Oyun kapandı. Sekmeyi kapatabilirsin.', back: 'GERİ', resume: 'DEVAM',
   toMenu: 'ANA MENÜ', again: 'YENİDEN İN', paused: 'DURAKLATILDI', skip: 'Geçmek için tıkla',
   keyNames: { forward: 'İleri', back: 'Geri', left: 'Sol', right: 'Sağ', jump: 'Zıpla / Yüksel / Boost', dive: 'Alçal / Dalış',
-    cruise: 'Seyir', dodgeL: 'Sola dodge', dodgeR: 'Sağa dodge', reload: 'Şarjör', missile: 'Omuz füzesi', interact: 'Etkileşim',
+    cruise: 'Seyir', dodgeL: 'Sola dodge', dodgeR: 'Sağa dodge', reload: 'Şarjör', missile: 'Omuz füzesi', interact: 'Etkileşim', shoulder: 'Omuz değiştir',
     weapon1: 'Tüfek', weapon2: 'Bomba atar', fire: 'Ateş', aim: 'Nişan' },
   states: { ground: 'YER', hover: 'ASILI', cruise: 'SEYİR', boost: 'BOOST', dive: 'DALIŞ', glide: 'SÜZÜLME', entry: 'ATMOSFER İNİŞİ', dead: '' },
   objEntry: 'İniş yerini seç', objCores: 'Basınç çekirdeklerini sök', objGate: 'Kapı açık: çıkabilir ya da kalan çekirdekleri alabilirsin',

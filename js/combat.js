@@ -337,7 +337,12 @@ export function createCombat(G) {
     const D = e.def; e.cd -= dt; e.pos.y = W.heightAt(e.pos.x, e.pos.z);
     if (e.st === 'tele') {
       e.t -= dt; e.tele = 1 - e.t / D.telegraph; turn(e, Math.atan2(pc.x - e.pos.x, pc.z - e.pos.z), 0.9, dt);
-      if (e.t <= 0) { e.st = 'roam'; e.tele = 0; e.cd = D.fireEvery; e.md.parts.tip.getWorldPosition(tmp); tmp2.copy(pc).sub(tmp).normalize().multiplyScalar(D.boltSpeed); bolt(tmp, tmp2, D.damage, true, D); G.audio.shot('heavy'); }
+      if (e.t <= 0) { e.st = 'roam'; e.tele = 0; e.cd = D.fireEvery; e.md.parts.tip.getWorldPosition(tmp); e.shotN = (e.shotN || 0) + 1;
+        if (e.shotN % D.fanEvery === 0) { // besli yaylim: hedefin gidecegi yere nisan alir (tembaku BossAttacks, MIT, uyarlama)
+          const tt = tmp2.copy(pc).sub(tmp).length() / D.boltSpeed, cd = new THREE.Vector3().copy(pc).addScaledVector(P.vel, tt * D.fanLead).sub(tmp).normalize(), rt = new THREE.Vector3(cd.z, 0, -cd.x).normalize();
+          for (const o of D.fan) { tmp2.copy(cd).addScaledVector(rt, o).normalize().multiplyScalar(D.boltSpeed); bolt(tmp, tmp2, D.damage * D.fanDamage, false, D); }
+        } else { tmp2.copy(pc).sub(tmp).normalize().multiplyScalar(D.boltSpeed); bolt(tmp, tmp2, D.damage, true, D); }
+        G.audio.shot('heavy'); }
       return;
     }
     if (e.aware === 'combat') {

@@ -18,6 +18,7 @@ Rüzgâr gezegeninde geçen, tarayıcıda çalışan üçüncü şahıs uçuş v
 | Omuz füzesi | F |
 | Şarjör | R |
 | Etkileşim (basılı tut) | G |
+| Kamerayı karşı omuza al | H |
 | Duraklat | Esc |
 
 ## Uçuş ve dünya özellikleri

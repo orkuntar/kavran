@@ -262,7 +262,7 @@ function initUi() {
   $('ptitle').textContent = T.paused; $('presume').textContent = T.resume; $('pset').textContent = T.settings; $('pmenu').textContent = T.toMenu;
   $('etitle').textContent = T.endWin; $('eagain').textContent = T.again; $('emenu').textContent = T.toMenu; $('hskip').textContent = T.skip;
   const k = S.keys, kn = keyName;
-  $('keys').innerHTML = [[`${kn(k.forward)} ${kn(k.left)} ${kn(k.back)} ${kn(k.right)}`, 'Hareket'], [kn(k.jump), 'Zıpla · havada asılı kal ve yüksel · seyirde boost'], [kn(k.cruise), 'Seyir aç / kapa'], [kn(k.dive), 'Alçal · basılı tut: dalış (basınç doldurur)'], [`${kn(k.dodgeL)} / ${kn(k.dodgeR)}`, 'Sola / sağa dodge'],
+  $('keys').innerHTML = [[`${kn(k.forward)} ${kn(k.left)} ${kn(k.back)} ${kn(k.right)}`, 'Hareket'], [kn(k.jump), 'Zıpla · havada asılı kal ve yüksel · seyirde boost'], [kn(k.cruise), 'Seyir aç / kapa'], [kn(k.dive), 'Alçal · basılı tut: dalış (basınç doldurur)'], [`${kn(k.dodgeL)} / ${kn(k.dodgeR)}`, 'Sola / sağa dodge'], [kn(k.shoulder), 'Kamerayı karşı omuza al'],
     [`${kn(k.fire)} / ${kn(k.aim)}`, 'Ateş / nişan'], [`${kn(k.weapon1)} ${kn(k.weapon2)}`, 'Tüfek / bomba atar'], [kn(k.missile), 'Omuz füzesi'], [kn(k.reload), 'Şarjör'], [kn(k.interact), 'Etkileşim (basılı tut)'], ['Esc', 'Duraklat']].map(([a, b]) => `${b}<b>${a}</b>`).join('<br>');
   $('bjump').onclick = () => { G.audio.init(); G.audio.ui(); startRound(); lock(); };
   $('bset').onclick = () => { G.audio.init(); G.audio.ui(); settingsBack = 'menu'; buildSettings(); show('settings'); };
@@ -287,7 +287,9 @@ function updateCamera(dt) {
   const fov = !S.fovFx && fast ? CAMERA.hover.fov : k.fov, tc = key === 'boost' ? CAMERA.boostIn : c.fov > fov ? CAMERA.boostOut : key === 'aim' ? 0.15 : 0.3;
   G.camKick = Math.max(0, G.camKick - dt);
   c.dist = appr(c.dist, k.dist - (G.camKick > 0 ? 1.6 : 0), tc, dt); c.fov = appr(c.fov, fov, tc, dt);
-  c.side = appr(c.side, fast || st === 'dead' ? 0 : P.aiming ? 0.7 : 0.55, 0.3, dt);
+  // omuz degistirme: SoldierThirdPersonThreeJS (MIT) CameraRig'indeki gibi isaret cevrilmez, kamera karsi omuza kayar
+  if (I.consume('shoulder')) c.shoulder = -(c.shoulder || 1);
+  c.side = appr(c.side, (fast || st === 'dead' ? 0 : P.aiming ? 0.7 : 0.55) * (c.shoulder || 1), 0.3, dt);
   cfv.set(Math.sin(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(c.yaw) * Math.cos(c.pitch)); rightV.set(-Math.cos(c.yaw), 0, Math.sin(c.yaw));
   pivot.copy(P.pos).setY(P.pos.y + (fast ? 1.1 : 1.6)).addScaledVector(rightV, c.side);
   want.copy(pivot).addScaledVector(cfv, -c.dist); want.y += 0.3;

@@ -15,3 +15,33 @@ Oyun çalışırken ağdan hiçbir şey indirmez; aşağıdaki dosyaların hepsi
 | ../vendor/three*.js, ../vendor/jsm | three.js 0.188.0 | https://github.com/mrdoob/three.js | MIT |
 
 Modellerin renkleri oyun içinde Kavran paletine çevrilir; iticiler, sırt paketi, antenler, tüfek ve Siper kalkanı kodla eklenir.
+
+## Uyarlanan kod (MIT)
+
+Aşağıdaki depolardan kod parçaları Kavran'a uyarlanmıştır. Model, animasyon, doku ve ses alınmamıştır.
+
+| Kavran'daki yer | Kaynak | Telif |
+| --- | --- | --- |
+| js/player.js: namlu alevi gölgelendiricisi | https://github.com/achrefelouafi/SoldierThirdPersonThreeJS (src/vfx/GunFX.js) | Copyright (c) 2026 mohamedachrefelouafi |
+| js/main.js: omuz değiştiren kamera | https://github.com/achrefelouafi/SoldierThirdPersonThreeJS (src/core/CameraRig.js) | Copyright (c) 2026 mohamedachrefelouafi |
+| js/combat.js: Siper'in öngörülü beşli yaylımı | https://github.com/wafley/tembaku (src/entities/boss/BossAttacks.ts) | Copyright (c) 2026 wafley |
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
