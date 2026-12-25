@@ -37,3 +37,8 @@ iteration_2:   # yasayan dunya; elle denetlendi (kanca ile)
     - duvar siyirma: basinc 10>10.7 (0.1 sn)
   looked: baslangic halkasi, yuzen kaya, gunese bakis (disk kapatilinca beyazlik gitti)
   not_assessed: [gercek fare ve klavye, yaris suresinin dengesi, firtinanin tam yogunluktaki goruntusu, vurus duraksamasi hissi, ses]
+
+iteration_3:   # zirh gorunumu: animasyon, VFX, shader; elle denetlendi
+  boots: pass
+  looked: seyir (kanatlar acik), boost (izler, hiz efekti), asili durus, kalkan kabugu, yandan boost durusu
+  not_assessed: [gercek fare ve klavye, hiz konisi, inis ezilmesi, dusuk kalite ayari, kare hizi (pano 16 fps veriyor; gecis kapaliyken de ayni)]

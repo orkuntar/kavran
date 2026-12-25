@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createSuit, SpeedShader } from './suit.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { tune, TUNE, TIERS, SETTINGS, ENEMIES, POIS, TEXT } from '../config.js';
 import { loadAssets } from './assets.js';
@@ -72,7 +74,9 @@ async function boot() {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.6); composer.addPass(bloom);
+  const speedPass = new ShaderPass(SpeedShader); composer.addPass(speedPass);
   composer.addPass(new OutputPass());
+  G.suit = createSuit(G); G.suit.attach(speedPass);
   function resize() {
     const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, 2) * tier().scale;
     renderer.setPixelRatio(CHEAP ? 0.5 : ratio); renderer.setSize(w, h, false); composer.setPixelRatio(CHEAP ? 0.5 : ratio); composer.setSize(w, h);
@@ -98,7 +102,7 @@ async function boot() {
       G.rig.frame(orbitFrom.set(p.x + Math.cos(a) * 95, p.y + 34, p.z + Math.sin(a) * 95), orbitTo.set(p.x, p.y + 10, p.z), 55);
     } else if (G.freeCam) { const c = G.freeCam; G.rig.frame(orbitFrom.set(P.pos.x + c[0], P.pos.y + c[1], P.pos.z + c[2]), orbitTo.set(P.pos.x, P.pos.y + (c[3] ?? 1), P.pos.z), 40); } // denetim icin serbest kamera
     else G.rig.update(dt);
-    if (G.mode !== 'pause') { if (G.mode !== 'figures') G.armor.update(dt); G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.fx.update(dt); }
+    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.fx.update(dt); }
     G.sky.update(dt, G.time, P.center(focus), camera);
     if (G.mode === 'play' || G.mode === 'end') G.hud.update(dt);
     G.audio.update(dt);
