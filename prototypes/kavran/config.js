@@ -5,7 +5,7 @@ const t = (value, min, max, step = 1) => ({ value, min, max, step });
 
 export const TUNE = {
   // ---- yer ----
-  groundSpeed: t(7.5, 3, 14, 0.5), groundAccel: t(14, 4, 40, 1), jumpSpeed: t(9, 4, 16, 0.5), gravity: t(24, 8, 40, 1),
+  groundSpeed: t(10, 3, 14, 0.5), sprintSpeed: t(34, 15, 60, 1), groundAccel: t(14, 4, 40, 1), jumpSpeed: t(9, 4, 16, 0.5), gravity: t(24, 8, 40, 1),
   groundRegen: t(35, 5, 80, 5), groundRegenDelay: t(0.4, 0, 2, 0.1),
   // ---- asili ----
   hoverSpeed: t(13, 6, 24, 1), hoverRise: t(10, 4, 20, 1), hoverSink: t(12, 4, 20, 1), hoverAccel: t(5, 1, 12, 0.5), hoverCost: t(4, 0, 12, 0.5),
@@ -191,8 +191,8 @@ export const TEXT = {
   endPoints: 'Toplam puan', endBest: 'En iyi', endNests: 'Yuva', endStreak: 'En uzun seri',
   endCores: 'Çekirdek', endScore: 'Puan', endTime: 'Süre', endKills: 'Bekçi', endDeaths: 'Ölüm', endRings: 'Akım halkası', endShards: 'Yankı',
   controls: [
-    ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Zıpla · havada asılı kal ve yüksel · seyirde boost; basılı tuttukça art yakıcı'],
-    ['Shift', 'Seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge · uçarken varil dönüşü'], ['Z', 'Uçarken takla (dikey halka)'], ['X', 'Uçarken ters dönüş (yarım halka, 180°)'], ['S', 'Uçarken hava freni: keskin dönüş'],
+    ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Yerden kalk · havada asılı kal ve yüksel · seyirde boost; basılı tuttukça art yakıcı'],
+    ['Shift', 'Yerde basılı tut: iticili hızlı koşu · havada seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge · uçarken varil dönüşü'], ['Z', 'Uçarken takla (dikey halka)'], ['X', 'Uçarken ters dönüş (yarım halka, 180°)'], ['S', 'Uçarken hava freni: keskin dönüş'],
     ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2 / 3 / 4 / 5', 'Tüfek / bomba atar / saçma / ray tüfeği (basılı tut, bırak) / şimşek'], ['F', 'Omuz füzesi'], ['V', 'Yakın dövüş tekmesi'], ['R', 'Şarjör'],
     ['G', 'Etkileşim (basılı tut)'], ['B', 'Baktığın yere işaret koy'], ['H', 'Kamerayı karşı omuza al'], ['M', 'Harita (fareyle imleç, sol tık işaret)'], ['P', 'Fotoğraf modu'], ['N', 'Sesi kapat'], ['Esc', 'Duraklat'],
   ],

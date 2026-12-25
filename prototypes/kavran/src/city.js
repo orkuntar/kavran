@@ -703,6 +703,21 @@ export function createCity(G, shadows, quality = 1) {
     if (spd > 8 && P.pos.y < GROUND + 9) breakProps(pc, 1.3);
   };
   let fill = 40;
+  // iticili kosu: zemin kaplamasi ayak altinda kirilip kalkar, parcalar ve toz savrulur
+  const NCR = 600, crackMesh = new THREE.InstancedMesh(chunkGeo(21), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), NCR); let crackAt = 0;
+  crackMesh.frustumCulled = false; crackMesh.receiveShadow = true; scene.add(crackMesh); for (let i = 0; i < NCR; i++) { crackMesh.setMatrixAt(i, ZERO); crackMesh.setColorAt(i, color.set(0x333338)); }
+  const clearCracks = () => { for (let i = 0; i < NCR; i++) crackMesh.setMatrixAt(i, ZERO); crackMesh.instanceMatrix.needsUpdate = true; crackAt = 0; };
+  C.crack = (p, v) => {
+    const sp = Math.hypot(v.x, v.z) || 1, dx = v.x / sp, dz = v.z / sp;
+    for (let n = 0; n < 3; n++) {
+      const side = rs(1.3), back = Math.random() * 1.6, sz = 0.4 + Math.random() * 0.8;
+      dummy.position.set(p.x - dx * back - dz * side, p.y - 0.06 + Math.random() * 0.1, p.z - dz * back + dx * side); dummy.rotation.set(rs(0.4), Math.random() * 6.28, rs(0.4)); dummy.scale.set(sz, 0.1 + Math.random() * 0.16, sz * (0.6 + Math.random() * 0.6)); dummy.updateMatrix();
+      crackMesh.setMatrixAt(crackAt, dummy.matrix); crackMesh.setColorAt(crackAt, color.set(pick([0x4a4b52, 0x5a5b62, 0x3e3e44, 0x66676e]))); crackAt = (crackAt + 1) % NCR;
+    }
+    crackMesh.instanceMatrix.needsUpdate = true; crackMesh.instanceColor.needsUpdate = true;
+    for (let n = 0; n < 2; n++) { const g = gib(tmp.set(p.x + rs(0.9), p.y + 0.2, p.z + rs(0.9)), [0.15 + Math.random() * 0.35, 0.06 + Math.random() * 0.1, 0.15 + Math.random() * 0.3], pick([0x4a4b52, 0x5a5b62, 0x66676e]), null, 3); g.v.x -= dx * sp * 0.25; g.v.z -= dz * sp * 0.25; g.v.y = 3 + Math.random() * 5; }
+    if (Math.random() < 0.5) G.fx.puff(tmp.set(p.x - dx, p.y + 0.3, p.z - dz), 1, 1.6, [0.4, 0.39, 0.38], 0.3, 0.8, 0.8);
+  };
   const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
   E.update = (dt) => {
     const k = 1 - Math.exp(-dt * 7);
@@ -738,7 +753,7 @@ export function createCity(G, shadows, quality = 1) {
     for (let i = 0; i < NR; i++) rubMesh.setMatrixAt(i, ZERO); rubMesh.instanceMatrix.needsUpdate = true; rubAt = 0;
     for (const p of props) if (!p.alive) { p.alive = true; placeProp(p); }
     for (let i = 0; i < NG; i++) { gibs[i].life = 0; gibMesh.setMatrixAt(i, ZERO); } gibMesh.instanceMatrix.needsUpdate = true;
-    for (const k in C.stats) C.stats[k] = 0;
+    for (const k in C.stats) C.stats[k] = 0; clearCracks();
     dirty(); C.mapDirty = true;
   };
   C.mapDirty = true;

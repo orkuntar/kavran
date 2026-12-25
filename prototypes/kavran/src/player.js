@@ -110,7 +110,10 @@ export function createPlayer(G) {
     G.rig.flat(fwd); G.rig.right(right);
     wish.set(0, 0, 0).addScaledVector(fwd, G.input.moveZ).addScaledVector(right, G.input.moveX);
     if (wish.lengthSq() > 1) wish.normalize();
-    const control = P.grounded ? tune.groundAccel : tune.groundAccel * 0.25, speed = tune.groundSpeed * (P.aiming ? 0.6 : 1);
+    // Shift basili: iticilerle hizli kosu; zemin ayak altinda parcalanir
+    P.sprinting = P.grounded && G.input.held('cruise') && wish.lengthSq() > 0.04 && !P.aiming;
+    const control = (P.grounded ? tune.groundAccel : tune.groundAccel * 0.25) * (P.sprinting ? 3 : 1), speed = P.sprinting ? tune.sprintSpeed : tune.groundSpeed * (P.aiming ? 0.6 : 1);
+    if (P.sprinting && Math.hypot(P.vel.x, P.vel.z) > tune.groundSpeed * 1.3) { P.crackT = (P.crackT || 0) - h; if (P.crackT <= 0) { P.crackT = 0.045; G.city?.crack(P.pos, P.vel); G.rig.shake(0.05); } }
     P.vel.x = approach(P.vel.x, wish.x * speed, control, h); P.vel.z = approach(P.vel.z, wish.z * speed, control, h);
     P.vel.y -= tune.gravity * h;
     P.moving = Math.hypot(P.vel.x, P.vel.z) / tune.groundSpeed;
@@ -118,8 +121,8 @@ export function createPlayer(G) {
     if (P.grounded) {
       P.groundTime += h;
       if (P.groundTime > tune.groundRegenDelay) P.pressure = Math.min(100, P.pressure + tune.groundRegen * h);
-      if (G.input.take('jump')) { P.vel.y = tune.jumpSpeed; P.grounded = false; G.audio.jump(); }
-      else if (G.input.take('cruise') && P.pressure > 10) { P.vel.y = tune.jumpSpeed; P.enterCruise(tune.cruiseSpeed * 0.7); return; }
+      if (G.input.take('jump')) { P.vel.y = tune.jumpSpeed; P.grounded = false; P.sprinting = false; G.audio.jump(); P.setState('hover'); return; } // Bosluk: kalkis
+      G.input.take('cruise');
     } else {
       P.groundTime = 0;
       if (G.input.take('jump') && P.pressure > 5) { P.setState('hover'); return; }
@@ -299,7 +302,7 @@ export function createPlayer(G) {
     } else P.roll = 0;
 
     // itici gucu (gorsel ve ses)
-    const thrustGoal = P.state === 'boost' ? 1 : P.state === 'cruise' ? 0.6 : P.state === 'dive' ? 0.25 : P.state === 'hover' ? 0.45 : P.state === 'entry' ? 0.2 : 0;
+    const thrustGoal = P.state === 'boost' ? 1 : P.state === 'cruise' ? 0.6 : P.state === 'dive' ? 0.25 : P.state === 'hover' ? 0.45 : P.state === 'entry' ? 0.2 : P.sprinting ? 0.85 : 0;
     P.thrust = approach(P.thrust, thrustGoal, 8, h);
     if (!P.flying()) { P.bank = approach(P.bank, 0, 6, h); P.speed = P.vel.length(); }
 

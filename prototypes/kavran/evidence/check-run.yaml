@@ -90,3 +90,8 @@ iteration_12:   # buyuk delikte ic kolon, doseme ve bolme duvarlari kalkar; elle
   boots: pass
   looked: cam cephede dokuz patlamalik delik, 16 m uzaktan ve 4 m yukseklikten
   not_assessed: [duvarin dibinden yerden bakis, tugla cephe, kucuk delikte kalan dosemeler, gercek fare ve klavye, kare hizi, sesler]
+iteration_13:   # girilebilir binalar (gercek doseme ve kolon, delikten gecis, ic yikim), yerde baslangic, iticili kosu; elle denetlendi
+  boots: pass
+  measured: {duvar_saglam: kati, delik: gecilir, delikten_iceri_ucus_m: 18, ic_patlama_kopan_doseme: 73, ic_patlama_kopan_kolon: 17, baslangic: yer, kosu_m_sn: 10, iticili_kosu_m_sn: 34, bosluk: asili}
+  looked: delikten gorunen dosemeler ve kolonlar, bina icinden gorunum, ic patlamadan sonra kirik tavan, kosu izi
+  not_assessed: [gercek fare ve klavye, hizli ucusla delikten gecis, binanin icinde yurumek ve dosemeye inmek, fuzenin ince duvardan gecmesi, cok sayida hasarli binada kare hizi, dusuk kalite, telefon, sesler, cokus sirasinda icerideki oyuncu]

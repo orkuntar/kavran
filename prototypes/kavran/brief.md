@@ -38,6 +38,8 @@ After play: "halen binaların kolonları parçalanmıyor, oyunun açılışı di
 After play: "diğer işleri de hallet"
 After play: "cidden yaptığım dediğin iş bu mu?" (cam cephedeki delik: iri kare kenarlar, parlayan iç mekan, çizgili alev)
 After play: "iç kolonlar hala duruyor, nasıl bitti aq?"
+After play: "Evet, yap" (binalar içine girilebilir, içi de parçalanır olsun)
+After play: "bu arada oyun direkt karadan başlasın hızlı kuşma olsun shift olursa iticilerle hızlı koşalım yer parçalansın boşluk tuşuna basınca uçalım"
 
 ## Kaçın
 
@@ -118,6 +120,9 @@ After play: "iç kolonlar hala duruyor, nasıl bitti aq?"
 - [x] Yangın dumanı ince, rüzgârla yatan küçük bulutlar
 - [x] Cam ve panel cephede delik kenarı küçük eğik kırıklarla açılır; delik içi mat, karanlık ve isli, alev seyrek ve döşeme dibinde
 - [x] Hasar büyüdükçe delik içindeki kolon, döşeme ve bölme duvarları da yok olur; geriye derin, karanlık bir boşluk kalır
+- [x] Binalar girilebilir: hasar alan gövdenin içinde gerçek döşemeler ve kolonlar var; cephe deliği gerçek açıklık, içinden uçulur, döşemeye inilir
+- [x] İçerisi de kırılır: patlama döşemeyi düzensiz kenarla koparır, kolonları yıkar; dayanaksız kalan parça düşer; mermi döşemeyi yontar
+- [x] Oyun yerde, meydanda başlar; Boşluk kalkış, Shift basılı iticili hızlı koşu (34 m/sn), koşarken zemin kaplaması kırılıp kalkar
 
 ## Kapsam dışı
 
