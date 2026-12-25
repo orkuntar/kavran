@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavran</title>
+<style>
+  :root { --sand:#d9c7a3; --bone:#ece6d8; --anth:#1d2125; --blue:#49b4ff; --warn:#ff8a3a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0c0e10; color:var(--bone);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; user-select:none; -webkit-user-select:none; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .layer { position:fixed; inset:0; pointer-events:none; }
+  .hidden { display:none !important; }
+  /* HUD */
+  #hud { text-shadow:0 1px 3px rgba(0,0,0,.7); font-variant-numeric: tabular-nums; }
+  #cross { position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%; background:var(--bone); box-shadow:0 0 3px #000; }
+  #cross i { position:absolute; background:var(--bone); opacity:.8; box-shadow:0 0 2px #000; }
+  #cross i:nth-child(1){ left:-14px; top:1px; width:8px; height:2px; } #cross i:nth-child(2){ left:10px; top:1px; width:8px; height:2px; }
+  #cross i:nth-child(3){ left:1px; top:-14px; width:2px; height:8px; } #cross i:nth-child(4){ left:1px; top:10px; width:2px; height:8px; }
+  #hit { position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px; opacity:0; color:#fff; }
+  #hit i { position:absolute; left:14px; top:0; width:2px; height:9px; background:currentColor; transform-origin:1px 15px; }
+  #hit i:nth-child(1){ transform:rotate(45deg);} #hit i:nth-child(2){ transform:rotate(135deg);} #hit i:nth-child(3){ transform:rotate(225deg);} #hit i:nth-child(4){ transform:rotate(315deg);}
+  #arc { position:absolute; left:50%; top:50%; width:150px; height:150px; margin:-75px 0 0 -112px; transition:opacity .6s; }
+  #arc path { fill:none; stroke-linecap:round; }
+  #top { position:absolute; top:22px; left:0; right:0; text-align:center; }
+  #obj { font-size:17px; letter-spacing:.06em; } #timer { font-size:30px; font-weight:600; letter-spacing:.05em; margin-top:4px; color:var(--blue); }
+  #pips { display:inline-flex; gap:8px; margin-top:8px; } #pips b { width:13px; height:13px; transform:rotate(45deg); border:2px solid var(--bone); } #pips b.on { background:var(--blue); border-color:var(--blue); box-shadow:0 0 10px var(--blue); }
+  #stat { position:absolute; left:28px; bottom:26px; font-size:14px; letter-spacing:.1em; line-height:1.6; }
+  #stat b { font-size:20px; color:var(--blue); letter-spacing:.14em; }
+  #vitals { position:absolute; left:50%; bottom:30px; width:340px; margin-left:-170px; transition:opacity .6s; }
+  .bar { height:7px; background:rgba(20,22,24,.55); margin-top:5px; position:relative; } .bar i { position:absolute; left:0; top:0; bottom:0; }
+  #shield i { background:var(--blue); } #armor i { background:var(--bone); } #armor { height:10px; }
+  #weapon { position:absolute; right:30px; bottom:26px; text-align:right; transition:opacity .6s; }
+  #wname { font-size:14px; letter-spacing:.14em; } #ammo { font-size:40px; font-weight:600; line-height:1; } #ammo small { font-size:17px; opacity:.7; font-weight:400; }
+  #wother { font-size:13px; opacity:.7; letter-spacing:.1em; margin-top:2px; }
+  #mis { margin-top:8px; font-size:13px; letter-spacing:.12em; } #misbar { width:150px; margin-left:auto; }
+  #misbar i { background:var(--warn); }
+  #prompt { position:absolute; left:50%; top:62%; transform:translateX(-50%); text-align:center; font-size:16px; letter-spacing:.06em; }
+  #prompt kbd { display:inline-block; border:1.5px solid var(--bone); padding:1px 8px; margin-right:8px; font:inherit; font-weight:600; }
+  #pbar { width:200px; margin:8px auto 0; } #pbar i { background:var(--blue); }
+  #msgs { position:absolute; left:0; right:0; top:26%; text-align:center; }
+  #msgs div { font-size:19px; letter-spacing:.14em; margin:4px 0; animation:msg 2.4s forwards; } #msgs .warn { color:var(--warn); } #msgs .good { color:var(--blue); }
+  @keyframes msg { 0%{opacity:0; transform:translateY(8px);} 10%{opacity:1; transform:none;} 75%{opacity:1;} 100%{opacity:0;} }
+  .mk { position:absolute; left:0; top:0; will-change:transform; }
+  .mk.lock { width:26px; height:26px; margin:-13px; border:2px solid var(--warn); transform-origin:center; }
+  .mk.arrow { width:0; height:0; margin:-9px -7px; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:18px solid var(--warn); }
+  .mk.arrow.red { border-bottom-color:#ff3b2f; }
+  .mk.goal { font-size:12px; letter-spacing:.08em; text-align:center; width:120px; margin-left:-60px; margin-top:-34px; }
+  .mk.goal::before { content:""; display:block; width:11px; height:11px; margin:0 auto 6px; transform:rotate(45deg); border:2px solid var(--blue); background:rgba(73,180,255,.25); }
+  .mk.label { font-size:15px; letter-spacing:.1em; width:160px; margin-left:-80px; text-align:center; }
+  #vig { background:radial-gradient(ellipse at center, transparent 45%, rgba(255,60,30,.75) 100%); opacity:0; }
+  #vig.sh { background:radial-gradient(ellipse at center, transparent 45%, rgba(73,180,255,.6) 100%); }
+  #vig.heal { background:radial-gradient(ellipse at center, transparent 55%, rgba(236,230,216,.5) 100%); }
+  #white { background:#f4efe6; opacity:0; } #plasma { background:radial-gradient(ellipse at 50% 60%, transparent 20%, rgba(255,110,30,.55) 70%, rgba(255,60,10,.85) 100%); opacity:0; }
+  #storm { background:#c9b48c; opacity:0; }
+  /* menuler */
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; padding:0 9vw; pointer-events:auto; }
+  #menu { background:linear-gradient(90deg, rgba(14,16,18,.82) 0%, rgba(14,16,18,.35) 38%, transparent 62%); }
+  h1 { font-size:clamp(54px, 9vw, 132px); font-weight:200; letter-spacing:.24em; margin:0; color:var(--bone); }
+  .sub { font-size:15px; letter-spacing:.3em; color:var(--sand); margin:4px 0 46px 6px; text-transform:uppercase; }
+  .item { display:block; background:none; border:0; padding:8px 6px; margin:3px 0; font:inherit; font-size:25px; letter-spacing:.3em; color:var(--bone); cursor:pointer; text-align:left; transition:color .15s, letter-spacing .15s; }
+  .item:hover, .item:focus-visible { color:var(--blue); letter-spacing:.38em; outline:none; }
+  #keys { position:fixed; right:5vw; bottom:5vh; font-size:13px; line-height:1.9; letter-spacing:.06em; color:var(--bone); opacity:.85; text-align:right; pointer-events:none; text-shadow:0 1px 3px #000; }
+  #keys b { color:var(--blue); font-weight:600; margin-left:10px; }
+  .visor { background:radial-gradient(ellipse at center, rgba(12,16,20,.86) 0%, rgba(6,8,10,.97) 100%); align-items:center; padding:0; }
+  .visor::before, .visor::after { content:""; position:absolute; left:8vw; right:8vw; height:1px; background:var(--blue); opacity:.5; box-shadow:0 0 12px var(--blue); } .visor::before { top:7vh; } .visor::after { bottom:7vh; }
+  .visor h2 { font-weight:300; letter-spacing:.4em; font-size:26px; margin:0 0 20px; }
+  #rows { width:min(760px, 88vw); max-height:68vh; overflow:auto; padding-right:10px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(236,230,216,.12); font-size:15px; letter-spacing:.05em; }
+  .row.head { border:0; color:var(--blue); letter-spacing:.3em; font-size:12px; margin-top:14px; }
+  .row button { background:none; border:1px solid rgba(236,230,216,.4); color:var(--bone); font:inherit; padding:4px 14px; min-width:150px; cursor:pointer; letter-spacing:.06em; }
+  .row button:hover { border-color:var(--blue); color:var(--blue); } .row input[type=range] { width:190px; accent-color:var(--blue); }
+  .visor .item { text-align:center; margin-top:16px; }
+  #end .stats { font-size:19px; letter-spacing:.1em; line-height:2; margin:10px 0 24px; text-align:center; } #end .stats b { color:var(--blue); margin-left:14px; font-size:24px; }
+  /* acilis kapagi */
+  #hatch { pointer-events:auto; cursor:pointer; }
+  #hatch .half { position:absolute; top:0; bottom:0; width:50%; background:#0b0d0f; overflow:hidden; animation:openL 2.4s cubic-bezier(.7,0,.3,1) 3.4s forwards; }
+  #hatch .half.r { right:0; animation-name:openR; } #hatch .half.l { left:0; border-right:1px solid #2a3036; }
+  #hatch .in { position:absolute; top:0; bottom:0; width:100vw; display:flex; flex-direction:column; align-items:center; justify-content:center; } #hatch .r .in { right:0; }
+  #hatch .line { width:0; height:1px; background:var(--blue); box-shadow:0 0 14px var(--blue); margin:22px 0; animation:line 1.6s ease-out .5s forwards; }
+  #hatch .line:last-of-type { animation-delay:1s; }
+  #hatch h1 { opacity:0; animation:fade 1.4s 1.4s forwards; } #hatch small { position:absolute; bottom:6vh; letter-spacing:.3em; font-size:11px; opacity:.4; }
+  #hatch.skip .half { animation-delay:0s; animation-duration:.7s; }
+  @keyframes openL { to { transform:translateX(-101%); } } @keyframes openR { to { transform:translateX(101%); } }
+  @keyframes line { to { width:46vw; } } @keyframes fade { to { opacity:1; } }
+  #load { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#0b0d0f; letter-spacing:.4em; font-size:13px; color:var(--sand); z-index:20; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="storm" class="layer"></div><div id="plasma" class="layer"></div><div id="white" class="layer"></div><div id="vig" class="layer"></div>
+
+<div id="hud" class="layer hidden">
+  <svg id="arc" viewBox="0 0 120 120"><path d="M21.7 92.1 A50 50 0 0 1 21.7 27.9" stroke="rgba(20,22,24,.55)" stroke-width="5"/><path id="arcv" d="M21.7 92.1 A50 50 0 0 1 21.7 27.9" stroke="#49b4ff" stroke-width="3.2" pathLength="100" stroke-dasharray="100 100"/></svg>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hit"><i></i><i></i><i></i><i></i></div>
+  <div id="top"><div id="obj"></div><div id="timer"></div><div id="pips"><b></b><b></b><b></b></div></div>
+  <div id="stat"><b id="sname"></b><br><span id="sinfo"></span></div>
+  <div id="vitals"><div class="bar" id="shield"><i></i></div><div class="bar" id="armor"><i></i></div></div>
+  <div id="weapon"><div id="wname"></div><div id="ammo"></div><div id="wother"></div><div id="mis"></div><div class="bar" id="misbar"><i></i></div></div>
+  <div id="prompt" class="hidden"><span id="ptext"></span><div class="bar" id="pbar"><i></i></div></div>
+  <div id="msgs"></div><div id="marks"></div>
+</div>
+
+<div id="menu" class="screen hidden"><h1>KAVRAN</h1><div class="sub" id="msub"></div>
+  <button class="item" id="bjump"></button><button class="item" id="bset"></button><button class="item" id="bquit"></button><div id="keys"></div></div>
+<div id="bye" class="screen visor hidden"><h2 id="byet"></h2><button class="item" id="byeb"></button></div>
+<div id="settings" class="screen visor hidden"><h2 id="stitle"></h2><div id="rows"></div><button class="item" id="sback"></button></div>
+<div id="pause" class="screen visor hidden"><h2 id="ptitle"></h2><button class="item" id="presume"></button><button class="item" id="pset"></button><button class="item" id="pmenu"></button></div>
+<div id="end" class="screen visor hidden"><h2 id="etitle"></h2><div class="stats" id="estats"></div><button class="item" id="eagain"></button><button class="item" id="emenu"></button></div>
+<div id="hatch" class="layer hidden"><div class="half l"><div class="in"><div class="line"></div><h1>KAVRAN</h1><div class="line"></div><small id="hskip"></small></div></div><div class="half r"><div class="in"><div class="line"></div><h1>KAVRAN</h1><div class="line"></div></div></div></div>
+<div id="load">YÜKLENİYOR</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

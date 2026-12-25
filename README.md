@@ -2,7 +2,7 @@
 
 Rüzgâr gezegeninde geçen, tarayıcıda çalışan üçüncü şahıs uçuş ve savaş demosu. Three.js ve WebGL 2 ile yazıldı; derleme adımı yok.
 
-**Oyna:** https://orkuntar.github.io/kavran/
+**Oyna:** https://orkuntar.github.io/kavran/ (yeni sürüm; eski sürüm: https://orkuntar.github.io/kavran/eski.html)
 
 ## Kontroller
 
