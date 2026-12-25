@@ -6,7 +6,7 @@ const TEXTURES = {
   rockD: ['cliff_side_diff_2k.jpg', true], rockN: ['cliff_side_nor_gl_2k.jpg', false], rockM: ['cliff_side_arm_2k.jpg', false],
   sandD: ['sandy_gravel_02_diff_2k.jpg', true], sandN: ['sandy_gravel_02_nor_gl_2k.jpg', false], sandM: ['sandy_gravel_02_arm_2k.jpg', false],
 };
-const MODELS = ['armor', 'armor_kit', 'rifle', 'people/man', 'people/suit', 'people/dress', 'people/casual', 'people/business']; // people: Quaternius, CC0
+const MODELS = ['armor', 'armor_kit', 'rifle', 'people/man', 'people/suit', 'people/dress', 'people/casual', 'people/business', 'cars/car1', 'cars/car2', 'cars/suv', 'cars/sport', 'cars/taxi', 'trees/tree3']; // people: Quaternius, CC0
 const FACADES = ['facade001', 'facade006', 'facade018a', 'facade020a', 'facade021a', 'facade023a']; // ambientCG, CC0
 
 export function loadAssets(onProgress) {

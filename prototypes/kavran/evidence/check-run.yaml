@@ -77,3 +77,8 @@ iteration_9:   # hasar haritasi, parcali cokus, dayanikli binalar, kayit sesler,
   measured: {cokus_icin_fuze: 61, bina_cani: 16464, yuklenen_ses: 26, yaya: 110, basinc: 100}
   looked: tugla adimli delik ve kirik dosemeler, mermi izleri, cokus ortasi (kucuk kiriklar), enkaz, yakindan yuruyen yaya
   not_assessed: [seslerin kulakla dinlenmesi, gercek fare ve klavye, gercek ekran kartinda kare hizi (parca ve yaya sayisi artti), acilis suresi (yaya kareleri ve govde bolme acilista hesaplaniyor), kosan yaya, cam cephede delik, gece, telefon, dusuk kalite]
+iteration_10:   # indirilen arac ve agac modelleri, ince duman; elle denetlendi
+  boots: pass
+  measured: {arac: 55, arac_patladi: true}
+  looked: yoldan arac, agaclar ve yayalar; patlamis arac govdesi
+  not_assessed: [yeni dumanin gorunusu, araclarin donusleri, taksi ve diger arac tipleri yakindan, gercek fare ve klavye, kare hizi, telefon]

@@ -328,7 +328,7 @@ export function createCity(G, shadows, quality = 1) {
       const f = fires[i]; f.t += dt; if (f.t > f.life) { fires.splice(i, 1); continue; }
       const burn = f.t < f.life * 0.55 ? 1 : 0, s = f.size;
       if (burn && Math.random() < dt * 22) G.fx.flame(tmp.set(f.p.x + (Math.random() - 0.5) * s, f.p.y + (Math.random() - 0.6) * s, f.p.z + (Math.random() - 0.5) * s), 0.6 + Math.random() * s * 0.45);
-      if (Math.random() < dt * (burn ? 9 : 4)) G.fx.plume(tmp.set(f.p.x + (Math.random() - 0.5) * s * 0.8, f.p.y + s * 0.3, f.p.z + (Math.random() - 0.5) * s * 0.8), 1.6 + s * 0.5, burn ? [0.05, 0.045, 0.04] : [0.16, 0.15, 0.14], burn ? 0.62 : 0.4, 3.5 + Math.random() * 2, 3.5 + Math.random() * 2.5);
+      if (Math.random() < dt * (burn ? 18 : 7)) { const g = 0.07 + Math.random() * 0.1; G.fx.plume(tmp.set(f.p.x + (Math.random() - 0.5) * s, f.p.y + s * 0.3 + Math.random() * s * 0.5, f.p.z + (Math.random() - 0.5) * s), (0.9 + s * 0.32) * (0.6 + Math.random() * 0.9), [g, g * 0.95, g * 0.9], burn ? 0.36 : 0.22, 3 + Math.random() * 3, 3 + Math.random() * 3, 1.2, 0.5); } // ruzgarla yatan ince duman
     }
   }
 
@@ -413,7 +413,22 @@ export function createCity(G, shadows, quality = 1) {
   // ================= sokak esyalari: lamba ve agac =================
   const props = [], propGrid = new Map(), pk = (x, z) => Math.floor(x / 60) * 4096 + Math.floor(z / 60);
   const lampGeo = merged([[new THREE.CylinderGeometry(0.09, 0.14, 7, 5), mat4(0, 3.5, 0), 0x3a3d42], [new THREE.BoxGeometry(0.1, 0.1, 1.6), mat4(0, 6.95, 0.7), 0x3a3d42], [new THREE.BoxGeometry(0.34, 0.12, 0.7), mat4(0, 6.86, 1.35), 0xfff2cf]]);
-  const treeGeo = merged([[new THREE.CylinderGeometry(0.16, 0.26, 3, 5), mat4(0, 1.5, 0), 0x4a382a], [new THREE.IcosahedronGeometry(1.9, 1), mat4(0, 4.3, 0), 0x3f6a34], [new THREE.IcosahedronGeometry(1.3, 0), mat4(0.7, 5.6, 0.3), 0x4f7d3c]]);
+  // indirilen duragan model -> tek geometri (konum, kose rengi, boya isareti). paint: boyanabilir malzeme adlari
+  function bakeStatic(name, scale = 1, paint = []) {
+    const src = G.assets.models[name]; if (!src) return null;
+    src.scene.updateMatrixWorld(true); const pos = [], col = [], pnt = [], idx = []; let base = 0, hz = 0, hn = 0;
+    const cx = (src.box.min.x + src.box.max.x) / 2, cz = (src.box.min.z + src.box.max.z) / 2;
+    src.scene.traverse((m) => {
+      if (!m.isMesh) return; const a = m.geometry.attributes.position, c = m.material.color, isPaint = paint.includes(m.material.name), head = /headlight/i.test(m.material.name);
+      for (let v = 0; v < a.count; v++) { tmp.fromBufferAttribute(a, v).applyMatrix4(m.matrixWorld); pos.push((tmp.x - cx) * scale, (tmp.y - src.minY) * scale, (tmp.z - cz) * scale); if (isPaint) col.push(1, 1, 1); else col.push(c.r, c.g, c.b); pnt.push(isPaint ? 1 : 0); if (head) { hz += tmp.z - cz; hn++; } }
+      const ix = m.geometry.index; if (ix) for (let q = 0; q < ix.count; q++) idx.push(base + ix.getX(q)); else for (let q = 0; q < a.count; q++) idx.push(base + q);
+      base += a.count;
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPaint', new THREE.Float32BufferAttribute(pnt, 1)); g.setIndex(idx);
+    if (hn && hz < 0) g.rotateY(Math.PI); // farlar one baksin
+    g.computeVertexNormals(); return g;
+  }
+  const treeGeo = bakeStatic('trees/tree3', 1.25) || merged([[new THREE.CylinderGeometry(0.16, 0.26, 3, 5), mat4(0, 1.5, 0), 0x4a382a], [new THREE.IcosahedronGeometry(1.9, 1), mat4(0, 4.3, 0), 0x3f6a34]]);
   const lampSpots = [], treeSpots = [];
   for (let k = -K; k <= K; k++) {
     const greens = rand() < 0.45;
@@ -505,13 +520,19 @@ export function createCity(G, shadows, quality = 1) {
     }
     pedKinds.push(kind);
   }
-  const carGeo = merged([
-    [new THREE.BoxGeometry(1.9, 0.75, 4.4), mat4(0, 0.72, 0), 0xffffff], [new THREE.BoxGeometry(1.7, 0.62, 2.3), mat4(0, 1.38, -0.2), 0x1d242c], [new THREE.BoxGeometry(1.74, 0.1, 2.34), mat4(0, 1.72, -0.2), 0xffffff],
-    [new THREE.BoxGeometry(1.5, 0.16, 0.06), mat4(0, 0.82, 2.21), 0xfff6d8], [new THREE.BoxGeometry(1.5, 0.14, 0.06), mat4(0, 0.84, -2.21), 0xb01818],
-    ...[[-0.95, 1.4], [0.95, 1.4], [-0.95, -1.4], [0.95, -1.4]].map(([x, z]) => [new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10).rotateZ(Math.PI / 2), mat4(x, 0.36, z), 0x0c0c0e]),
-  ]);
-  const carMesh = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 }), NC);
-  for (const m of [carMesh]) { m.frustumCulled = false; m.castShadow = shadows; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, color.set(0xffffff)); } scene.add(m); }
+  // araclar: indirilen modeller (Quaternius, CC0); govde boyasi ornek rengiyle degisir, yanan arac kararir
+  const carMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.45 });
+  carMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPaint;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = instanceColor.r + instanceColor.g + instanceColor.b < 0.4 ? color.rgb * 0.1 + instanceColor : mix(color.rgb, vColor.rgb, aPaint);');
+  };
+  const carMeshes = [];
+  for (const [name, paint] of [['car1', ['Blue']], ['car2', ['LightBlue']], ['suv', ['White']], ['sport', ['White']], ['taxi', []]]) {
+    const g = bakeStatic('cars/' + name, 1.12, paint); if (!g) continue;
+    const m = new THREE.InstancedMesh(g, carMat, NC); m.count = 0; m.frustumCulled = false; m.castShadow = shadows; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, color.set(0xffffff)); scene.add(m); carMeshes.push(m);
+  }
+  const carMesh = { setMatrixAt() {}, setColorAt() {}, instanceColor: {}, instanceMatrix: {} }; // eski yuva arayuzu: cizim artik her karede bastan dolar
+  const drawCar = (e, y, rx, rz, sy) => { const m = carMeshes[e.cm]; if (!m) return; const n = m.count++; dummy.rotation.order = 'YXZ'; dummy.position.set(e.pos.x, y, e.pos.z); dummy.rotation.set(rx, e.yaw, rz); dummy.scale.set(e.kind[0], e.kind[1] * sy, e.kind[2]); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, color.set(e.dead ? 0x161412 : e.paint)); };
   const pedSlots = [...Array(NP).keys()], carSlots = [...Array(NC).keys()], wrecks = [], pending = [];
   const PED = { radius: 0.8, height: 1.8, name: 'Yaya', still: false, air: false }, CAR = { radius: 2.3, height: 1.6, name: 'Araç', still: false, air: false };
   const lane = (ax, dir) => (ax === 0 ? dir : -dir) * 4.6;
@@ -542,7 +563,7 @@ export function createCity(G, shadows, quality = 1) {
     e.slot = slots.pop();
     if (ped) { e.hp = e.maxHp = 40; e.speed = 1.2 + Math.random() * 0.8; e.size = 0.9 + Math.random() * 0.22; e.shirt = pick(SHIRT); e.pants = pick(PANTS); e.skin = pick(SKIN);
       e.model = Math.floor(Math.random() * pedKinds.length); e.tint = 0.75 + Math.random() * 0.35;
-    } else { const big = Math.random(); e.kind = big < 0.72 ? [1, 1, 1] : big < 0.9 ? [1.08, 1.35, 1.2] : [1.3, 1.9, 2.5]; e.hp = e.maxHp = 140 * e.kind[2]; e.speed = (9 + Math.random() * 7) / Math.sqrt(e.kind[2]); e.paint = pick(PAINT);
+    } else { const big = Math.random(); const sc = 0.95 + big * 0.15; e.kind = [sc, sc, sc]; e.cm = Math.floor(Math.random() * carMeshes.length); e.hp = e.maxHp = 140 * e.kind[2]; e.speed = (9 + Math.random() * 7) / Math.sqrt(e.kind[2]); e.paint = pick(PAINT);
       e.def = { ...CAR, radius: 2.3 * Math.max(1, e.kind[2] * 0.75), height: 1.6 * e.kind[1] }; carMesh.setColorAt(e.slot, color.set(e.paint)); carMesh.instanceColor.needsUpdate = true; }
     advance(e, 0); e.yaw = e.goal; E.list.push(e);
   }
@@ -558,7 +579,7 @@ export function createCity(G, shadows, quality = 1) {
     } else { // patlar, yanik govdesi kalir; yakindakilere zincirleme hasar
       C.stats.cars++; G.round.addPoints(Math.round(80 * e.kind[2])); const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1);
       G.fx.explode(e.center, e.kind[2] > 2 ? 'L' : 'M');
-      for (let n = 0; n < 5; n++) gib(e.center, [0.4 + Math.random() * 1.2, 0.08 + Math.random() * 0.3, 0.4 + Math.random() * 1.1], n < 2 ? 0x0c0c0e : e.paint, dir, pow * 1.3);
+      for (let n = 0; n < 9; n++) gib(e.center, [0.2 + Math.random() * 0.5, 0.06 + Math.random() * 0.15, 0.2 + Math.random() * 0.5], n < 4 ? 0x0c0c0e : e.paint, dir, pow * 1.3);
       carMesh.setColorAt(e.slot, color.set(0x1a1816)); carMesh.instanceColor.needsUpdate = true;
       e.t = 30; e.roll = (Math.random() - 0.5) * 0.5; e.vy = 5 + pow * 0.4; e.lift = 0; e.spin = (Math.random() - 0.5) * 5; wrecks.push(e);
       pending.push({ t: 0.14, p: e.center.clone(), r: 7 * Math.sqrt(e.kind[2]), d: 100 });
@@ -615,7 +636,7 @@ export function createCity(G, shadows, quality = 1) {
   const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
   E.update = (dt) => {
     const k = 1 - Math.exp(-dt * 7);
-    for (const m of pedMeshes) m.count = 0;
+    for (const m of pedMeshes) m.count = 0; for (const m of carMeshes) m.count = 0;
     for (const e of E.list) {
       e.yaw = turn(e.yaw, e.goal, k);
       if (e.ped) {
@@ -624,7 +645,7 @@ export function createCity(G, shadows, quality = 1) {
         dummy.rotation.order = 'YXZ'; dummy.scale.setScalar(e.size); dummy.position.copy(e.pos); dummy.rotation.set(0, e.yaw, 0); dummy.updateMatrix();
         mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n, color.setScalar(e.tint));
       } else {
-        dummy.rotation.order = 'YXZ'; dummy.position.copy(e.pos); dummy.rotation.set(0, e.yaw, 0); dummy.scale.set(e.kind[0], e.kind[1], e.kind[2]); dummy.updateMatrix(); carMesh.setMatrixAt(e.slot, dummy.matrix);
+        drawCar(e, e.pos.y, 0, 0, 1);
       }
     }
     for (const m of pedMeshes) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
@@ -632,10 +653,10 @@ export function createCity(G, shadows, quality = 1) {
       const w = wrecks[i]; w.t -= dt; w.vy -= 22 * dt; w.lift = Math.max(0, w.lift + w.vy * dt); if (w.lift <= 0) { w.vy = 0; w.spin = 0; } w.yaw += w.spin * dt;
       if (w.t <= 0) { wrecks.splice(i, 1); carMesh.setMatrixAt(w.slot, ZERO); carSlots.push(w.slot); continue; }
       if (w.t > 22 && Math.random() < dt * 9) G.fx.puff(tmp.copy(w.pos).setY(w.pos.y + w.lift + 1.2), 1, 1.6, [0.12, 0.11, 0.1], 0.4, 3, 0.5);
-      dummy.rotation.order = 'YXZ'; dummy.position.set(w.pos.x, w.pos.y + w.lift, w.pos.z); dummy.rotation.set(w.lift * 0.2, w.yaw, w.roll); dummy.scale.set(w.kind[0], w.kind[1] * 0.85, w.kind[2]); dummy.updateMatrix(); carMesh.setMatrixAt(w.slot, dummy.matrix);
+      drawCar(w, w.pos.y + w.lift, w.lift * 0.2, w.roll, 0.85);
     }
     dummy.rotation.order = 'XYZ'; dummy.scale.setScalar(1);
-    carMesh.instanceMatrix.needsUpdate = true;
+    for (const m of carMeshes) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     stepGibs(dt); stepFalling(dt); stepFires(dt);
     uNight.value = G.sky.night; uTime.value = G.time;
   };

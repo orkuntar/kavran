@@ -55,3 +55,5 @@ SOFTWARE.
 - `sfx/*.wav` (26 dosya; mono 32 kHz'e çevrildi, ses düzeyi eşitlendi): "150 Combat Sound Effects" paketi (opengameart.org/node/195932). Kullanılan kaynaklar: Cosmo Myzrail Gorynych, CoMiGo's Bleeps and Bloops (shot, launch, missile, heavy, blast, glass, break, hit); Kenney, Sci-fi Sounds (exp, low); Kenney, Impact Sounds (thud). Lisans: CC0 1.0.
 
 - `models/people/man.glb`, `suit.glb`, `dress.glb`, `casual.glb`, `business.glb`: Quaternius (poly.pizza: Man, Man in Suit, Woman in Dress, Casual Character, Business Man). Lisans: CC0 1.0.
+
+- `models/cars/car1.glb`, `car2.glb`, `suv.glb`, `sport.glb`, `taxi.glb`, `models/trees/tree3.glb`: Quaternius (poly.pizza: Car, Car, SUV, Sports Car, Taxi, Tree). Lisans: CC0 1.0.

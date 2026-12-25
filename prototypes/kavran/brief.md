@@ -35,6 +35,7 @@ After play: "sesleri tamamen sıfırdan bul çok komik ve çocuksu duruoyr. İns
 After play: "binalar hemen çöküyor, bu kadar basit olmamalı."
 After play: "çöküş tüm parçaların parçalanması ile olmalı, kare kare bloklarla değil"
 After play: "halen binaların kolonları parçalanmıyor, oyunun açılışı direkt başlamasın. Uçuş enerjimiz bitmesin."
+After play: "diğer işleri de hallet"
 
 ## Kaçın
 
@@ -111,6 +112,8 @@ After play: "halen binaların kolonları parçalanmıyor, oyunun açılışı di
 - [x] Sesler kayıt dosyalarından (CC0): silah, patlama, cam ve duvar kırılması, çarpma, çöküş gürlemesi; bip ve melodiler kaldırıldı; uzak ses kısık, boğuk ve gecikmeli
 - [x] Yayalar indirilen modeller (Quaternius, CC0), yürüme ve koşma kareleriyle
 - [x] Uçuş enerjisi bitmez
+- [x] Araçlar ve ağaçlar indirilen modeller (Quaternius, CC0): beş araç tipi, gövde boyası değişir, yanan araç kararır
+- [x] Yangın dumanı ince, rüzgârla yatan küçük bulutlar
 
 ## Kapsam dışı
 
