@@ -1,0 +1,96 @@
+/* KAVRAN - arayuz: ince, sakin, buz mavisi vurgu */
+:root { --ice: #8fdcff; --bone: #efe8d8; --amber: #ffb454; --danger: #ff5a4a; --ink: rgba(10, 14, 18, 0.72); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #0b0d10; color: var(--bone); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+
+/* ---------- ekranlar ---------- */
+.screen { position: fixed; inset: 0; display: flex; align-items: center; z-index: 20; }
+.screen.dim { background: rgba(6, 9, 12, 0.62); backdrop-filter: blur(6px); justify-content: center; }
+#loading { flex-direction: column; justify-content: center; gap: 18px; background: #0b0d10; }
+#menu { background: linear-gradient(90deg, rgba(6, 9, 12, 0.82) 0, rgba(6, 9, 12, 0.5) 34%, rgba(6, 9, 12, 0) 62%); }
+.panel { width: min(430px, 92vw); margin-left: 7vw; display: flex; flex-direction: column; gap: 10px; }
+.dim .panel { margin: 0; padding: 30px 34px; background: var(--ink); border: 1px solid rgba(143, 220, 255, 0.22); }
+h1 { font-size: 64px; font-weight: 200; letter-spacing: 0.34em; line-height: 1; }
+h2 { font-size: 26px; font-weight: 300; letter-spacing: 0.22em; margin-bottom: 8px; }
+.sub { letter-spacing: 0.3em; text-transform: uppercase; font-size: 12px; color: var(--ice); margin-bottom: 22px; }
+button { all: unset; cursor: pointer; padding: 11px 18px; letter-spacing: 0.24em; font-size: 14px; border: 1px solid rgba(239, 232, 216, 0.28); transition: background 0.15s, border-color 0.15s, color 0.15s; }
+button:hover, button:focus-visible { background: rgba(143, 220, 255, 0.14); border-color: var(--ice); color: #fff; }
+button.primary { background: rgba(143, 220, 255, 0.16); border-color: var(--ice); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin-top: 18px; font-size: 13px; }
+dt { color: var(--ice); white-space: nowrap; }
+dd { color: rgba(239, 232, 216, 0.82); }
+#eStats { font-size: 16px; margin: 4px 0 16px; }
+#eStats dd { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+#sRows { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+#sRows label { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 14px; font-size: 14px; }
+#sRows select, #sRows input[type=range] { width: 100%; accent-color: var(--ice); }
+#sRows select { background: #12171c; color: var(--bone); border: 1px solid rgba(239, 232, 216, 0.28); padding: 5px; font: inherit; }
+
+/* ---------- cubuklar ---------- */
+.bar { height: 5px; background: rgba(239, 232, 216, 0.16); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ice); transition: width 0.08s linear; }
+.bar.wide { width: min(360px, 70vw); }
+#loadText { font-size: 12px; letter-spacing: 0.2em; color: rgba(239, 232, 216, 0.6); text-transform: uppercase; }
+
+/* ---------- oyun ici ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+#objective { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); text-align: center; }
+#objText { font-size: 15px; letter-spacing: 0.12em; }
+#cores { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+#cores i { width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid var(--bone); }
+#cores i.got { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px var(--amber); }
+#timer { margin-top: 6px; font-size: 24px; font-weight: 300; font-variant-numeric: tabular-nums; color: var(--amber); }
+
+#crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+#crosshair i { position: absolute; background: #fff; opacity: 0.85; box-shadow: 0 0 2px #000; }
+#crosshair i:nth-child(1) { width: 2px; height: 8px; left: -1px; top: calc(-9px - var(--gap, 4px)); }
+#crosshair i:nth-child(2) { width: 2px; height: 8px; left: -1px; top: calc(1px + var(--gap, 4px)); }
+#crosshair i:nth-child(3) { width: 8px; height: 2px; top: -1px; left: calc(-9px - var(--gap, 4px)); }
+#crosshair i:nth-child(4) { width: 8px; height: 2px; top: -1px; left: calc(1px + var(--gap, 4px)); }
+#crosshair b { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; }
+#crosshair.flying i { opacity: 0; }
+#crosshair.flying b { width: 26px; height: 26px; left: -13px; top: -13px; background: none; border: 1.5px solid rgba(255, 255, 255, 0.75); border-radius: 50%; }
+#hitmark { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0; transform: rotate(45deg); background:
+  linear-gradient(#fff, #fff) 50% 0 / 2px 7px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 2px 7px no-repeat,
+  linear-gradient(#fff, #fff) 0 50% / 7px 2px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 7px 2px no-repeat; }
+#hitmark.kill { filter: drop-shadow(0 0 4px var(--danger)) hue-rotate(0); background-color: transparent; }
+
+#arc { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -38px; transform: scaleX(-1); }
+#arc path { fill: none; stroke-width: 4; stroke-linecap: round; }
+#arcBack { stroke: rgba(239, 232, 216, 0.18); }
+#arcFill { stroke: var(--ice); stroke-dasharray: 126; stroke-dashoffset: 0; filter: drop-shadow(0 0 4px rgba(143, 220, 255, 0.7)); }
+#arc.locked #arcFill { stroke: var(--danger); }
+
+#flight { position: absolute; left: 30px; bottom: 30px; }
+#state { font-size: 19px; letter-spacing: 0.26em; color: var(--ice); font-weight: 600; }
+#speed { font-size: 13px; letter-spacing: 0.1em; margin-top: 3px; font-variant-numeric: tabular-nums; }
+#vitals { position: absolute; left: 50%; bottom: 30px; width: 340px; margin-left: -170px; display: flex; flex-direction: column; gap: 4px; }
+#vitals .armor span { background: var(--bone); }
+#weapon { position: absolute; right: 30px; bottom: 30px; text-align: right; }
+#wName { font-size: 12px; letter-spacing: 0.24em; }
+#wAmmo { font-size: 38px; font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; }
+#wAmmo small { font-size: 16px; opacity: 0.7; }
+#wAlt { font-size: 11px; letter-spacing: 0.18em; opacity: 0.7; margin-bottom: 8px; }
+#wMissile { position: relative; width: 150px; height: 5px; margin-left: auto; background: rgba(239, 232, 216, 0.16); }
+#wMissile span { display: block; height: 100%; background: var(--amber); }
+#wMissile em { position: absolute; right: 0; bottom: 8px; font-style: normal; font-size: 11px; letter-spacing: 0.18em; white-space: nowrap; }
+
+#prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); text-align: center; min-width: 220px; }
+#promptText { font-size: 15px; letter-spacing: 0.1em; margin-bottom: 6px; }
+#promptText kbd { font: inherit; padding: 1px 8px; border: 1px solid var(--bone); margin-right: 8px; }
+#toast { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); font-size: 17px; letter-spacing: 0.2em; opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+#toast.good { color: var(--ice); } #toast.bad { color: var(--danger); } #toast.gold { color: var(--amber); }
+#warn { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 15px; letter-spacing: 0.24em; color: var(--danger); }
+#combo { position: absolute; right: 30px; top: 40%; font-size: 30px; font-weight: 300; letter-spacing: 0.1em; color: var(--ice); opacity: 0; transition: opacity 0.3s; }
+#damage { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(255, 60, 40, 0) 55%, rgba(255, 60, 40, 0.55) 100%); }
+#speedlines { position: absolute; inset: 0; opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0) 0deg 5deg, rgba(255, 255, 255, 0.11) 5.4deg 5.7deg);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, #000 95%); mask-image: radial-gradient(ellipse at center, transparent 42%, #000 95%); }
+
+.marker { position: absolute; transform: translate(-50%, -50%); text-align: center; font-size: 11px; letter-spacing: 0.08em; white-space: nowrap; }
+.marker i { display: block; width: 10px; height: 10px; margin: 0 auto 4px; transform: rotate(45deg); border: 1.5px solid var(--ice); }
+.marker.core i { border-color: var(--amber); background: rgba(255, 180, 84, 0.35); }
+.marker.gate i { border-color: #fff; border-radius: 50%; transform: none; }
+.marker.lock { width: 34px; height: 34px; border: 1.5px solid var(--amber); border-radius: 50%; }
+.marker.lock::after { content: ""; position: absolute; inset: 9px; border: 1.5px solid var(--amber); transform: rotate(45deg); }

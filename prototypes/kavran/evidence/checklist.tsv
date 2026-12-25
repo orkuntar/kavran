@@ -1,0 +1,10 @@
+id	item	result	how
+F1	Beş uçuş durumu, basınçla beslenir	pass	kanca ile: ground, hover, cruise (40), boost (61, basınç 100>85), dalış sonrası çarpma dalgası 1
+F2	Q sola, E sağa dodge; dokunulmazlık	pass (dokunulmazlık penceresi ölçülmedi)	dodgeL dx -15.0 m, dodgeR dx +15.0 m
+F3	Tüfek, bomba atar, omuz füzesi	pass	tüfek 32>21 mermi, bomba 4>2, füze Kazıcı 220>157 ve Siper 420>402 (ön kalkan)
+F4	Dört Bekçi farklı saldırır	pass	Kazıcı gerilme+hamle (kalkan 100>70), Siper işaret+top, Sapan ve Çaylak havadan (kalkan 100>28); figür ekranında dördü adıyla
+F5	Üç çekirdek, kapı, 90 sn savunma, kalkış	pass (yalnız 1 çekirdekle koşuldu, savunma süresi denetimde kısaltıldı)	cores 1, gate open, phase defend>launch>end, sonuç ekranı
+F6	Halkalar, sıyırma, çarpma dalgası, yankılar, kuşlar, rüzgâr	pass (kuşlar gözle izlenmedi)	halka 1 (hız 40>48), çarpma dalgası 1, yankı 1 (kalkan 10>100), rüzgâr +20 m ve basınç 20>41, sıyırma basınç 30>36; 79 halka, 12 yankı, 7 sürü
+F7	Atmosfere giriş, ölüm ve yeniden doğma	pass	entry 1500 m > cruise; 400 hasar > dead > iniş sekisinde ground, zırh 150
+F8	Menü, duraklatma, ayarlar, sonuç, ses	pass (ses kulakla dinlenmedi)	Enter ile başla, Esc duraklat/devam, M sessiz ve localStorage kaydı, sonuç ekranı
+F9	Arayüz Türkçe	pass	menü, HUD, sonuç ekranı görüntülerinde

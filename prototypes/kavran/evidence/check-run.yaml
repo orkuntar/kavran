@@ -1,0 +1,17 @@
+# Küçük denetim: elle yapıldı (stüdyonun one-shot-check.sh betiği bu makinede yok)
+date: 2026-12-25
+boots: pass            # konsol hatası yok (normal ve ?render=cheap)
+play_shot: looked      # tarayıcı bölmesinde bakıldı; dosyaya kaydedilemedi
+figures_shot: looked   # ?scene=figures: zırh + dört Bekçi adlarıyla; dosyaya kaydedilemedi
+keys: pass             # window.game.press/hold/step ile: hareket, zıplama, seyir, boost, dodge, ateş, füze, etkileşim, duraklat, sessiz
+fixes:
+  - Bekçiler yapı çarpışma kutularına takılıp duruyordu; artık çevresinden dolaşıyor
+  - sırt paketi başı arkadan kapatıyordu; küçültüldü ve aşağı alındı
+  - gövde eğimi her karede birikiyordu; elle kemik dönüşleri geri alınır oldu
+  - Bekçi gövdeleri ve omuz zırhı parlama süzgecinde beyaza yanıyordu; renk ve eşik düzeltildi
+  - yeni turda eski uyarı ve etkileşim yazısı kalıyordu; temizleniyor
+not_assessed:
+  - gerçek fare ve klavyeyle (fare kilidi) oynanış
+  - ses (kulakla)
+  - Düşük ve En yüksek grafik kademeleri, zayıf ekran kartları
+  - kuş sürülerinin görünüşü, dokunulmazlık penceresi

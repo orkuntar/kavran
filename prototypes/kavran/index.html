@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavran</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="objective"><div id="objText"></div><div id="cores"></div><div id="timer"></div></div>
+  <div id="markers"></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmark"></div>
+  <div id="arc"><svg viewBox="0 0 120 120"><path id="arcBack" d="M 30 100 A 50 50 0 0 1 30 20"/><path id="arcFill" d="M 30 100 A 50 50 0 0 1 30 20"/></svg></div>
+  <div id="flight"><div id="state"></div><div id="speed"></div></div>
+  <div id="vitals"><div class="bar shield"><span id="shieldFill"></span></div><div class="bar armor"><span id="armorFill"></span></div></div>
+  <div id="weapon"><div id="wName"></div><div id="wAmmo"></div><div id="wAlt"></div><div id="wMissile"><span id="missileFill"></span><em id="missileText"></em></div></div>
+  <div id="prompt" class="hidden"><div id="promptText"></div><div class="bar"><span id="promptFill"></span></div></div>
+  <div id="toast"></div>
+  <div id="warn"></div>
+  <div id="combo"></div>
+  <div id="damage"></div>
+  <div id="speedlines"></div>
+</div>
+
+<div id="loading" class="screen"><h1>KAVRAN</h1><div class="bar wide"><span id="loadFill"></span></div><p id="loadText"></p></div>
+
+<div id="menu" class="screen hidden">
+  <div class="panel">
+    <h1 id="mTitle"></h1><p id="mSub" class="sub"></p>
+    <button id="bPlay" class="primary"></button><button id="bSettings"></button>
+    <dl id="controls"></dl>
+  </div>
+</div>
+
+<div id="settings" class="screen dim hidden">
+  <div class="panel"><h2 id="sTitle"></h2><div id="sRows"></div><button id="bBack"></button></div>
+</div>
+
+<div id="pause" class="screen dim hidden">
+  <div class="panel"><h2 id="pTitle"></h2><button id="bResume" class="primary"></button><button id="bPauseSettings"></button><button id="bMenu"></button></div>
+</div>
+
+<div id="end" class="screen dim hidden">
+  <div class="panel"><h2 id="eTitle"></h2><dl id="eStats"></dl><button id="bAgain" class="primary"></button><button id="bEndMenu"></button></div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

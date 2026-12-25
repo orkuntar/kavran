@@ -1,0 +1,79 @@
+# Kavran
+
+**Soru:** Kanyonda basınçla beslenen uçuş, üç çekirdeği söküp kapıyı savunmak için oyuncuyu havada tutacak kadar keyifli mi?
+
+## Senin sözlerinle
+
+- "Three.js ile webde çalışacak bir oyun": açık dünya uçuş ve savaş demosu, rüzgâr gezegeni, kanyon dünyası.
+- "realistik olsun dünya lütfen", "gerçek dünya gibi olacak".
+- "modeller dümdüz tüp" olmasın.
+- "Q ile sola dodge, E ile sağa dodge".
+- "Uçuşu daha dinamik ve eğlenceli hale getir, open worldu zenginleştir".
+- "silahı güzel modelle, ateş etmeyi de güzelleştir, her şeyin animasyonunu yap".
+- "oyunu skill ile birlikte sıfırdan güzel bir şekilde yap".
+
+## Kaçın
+
+- Var olan bir oyunun adı, karakteri, sanatı, arayüzü ya da görünüşü (özellikle Anthem).
+- Tüp ve kutu gibi duran modeller; düz renkli, dokusuz arazi.
+- Çalışırken ağ isteği; lisansı belirsiz varlık.
+
+## Görünüm ve başvurular
+
+- Üçüncü şahıs, omuz arkası kamera; uçuşta kamera geri çekilir ve görüş açısı genişler.
+- Gerçekçi kanyon, ikindi güneşi: fotoğraf dokulu katmanlı kaya ve kum, fiziksel gök ve bulutlar, pus, gölgeler, su birikintileri, ardıç ağaçları ve kaya blokları.
+- Palet: kaya kızılı ve kum sarısı (arazi), pas rengi ve antrasit ve kemik beyazı (zırh), buz mavisi (basınç, itici alevi, arayüz), kehribar (çekirdek ve tehlike).
+- İmza ayrıntı: zırhın sırtındaki çift itici ve arkada bıraktığı buz mavisi iz.
+- Her figür modellidir: zırh ve dört Bekçi iskeletli modellerdir, emoji ve düz daire yok.
+
+## İlk dakika
+
+1. Menüde ATLA'ya basılır; oyuncu atmosferden kanyona doğru düşer ve yönünü seçer.
+2. Yere yaklaşınca zırh seyir uçuşuna geçer; fareyle yön verilir.
+3. Önündeki akım halkalarından geçer: basınç dolar, hız artar.
+4. İlk çekirdeğin ışık sütununa varır, Bekçilerle karşılaşır, iner ve ateş eder.
+5. G'yi basılı tutup çekirdeği söker: kapı açılır, baskı artar.
+
+## Zorluk
+
+- İlk gerçek tehlike ilk çekirdekte: iki Kazıcı ve bir Siper, ikinci dakika civarı.
+- Her çekirdek baskıyı artırır; kapı savunması 90 saniye, 18 saniyede bir dalga.
+- Ölüm turu bitirmez: 1,8 saniye sonra son uğranan noktada yeniden doğulur, süre ve ölüm sayısı işler.
+
+## Özellikler
+
+- [x] Beş uçuş durumu: yer, asılı, seyir, boost, dalış; hepsi basınçla beslenir
+- [x] Q sola, E sağa dodge; dokunulmazlık penceresi
+- [x] Tüfek, bomba atar, altı hedefe kilitlenen omuz füzesi
+- [x] Dört Bekçi, her biri farklı saldırır: Kazıcı, Siper, Sapan, Çaylak
+- [x] Üç basınç çekirdeği, çıkış kapısı, 90 saniyelik savunma, kalkış
+- [x] Akım halkaları, yer sıyırma, çarpma dalgası, yankılar, kuş sürüleri, rüzgâr sütunları
+- [x] Atmosfere giriş, ölüm ve yeniden doğma
+- [x] Menü, duraklatma, ayarlar (kayıtlı), sonuç ekranı, ses ve sessize alma
+- [x] Arayüz Türkçe
+
+## Kapsam dışı
+
+- Çok oyunculu kip: sunucu gerektirir
+- Ekipman geliştirme ve turlar arası ilerleme: özellik olarak eklenir
+- Boss karşılaşması: özellik olarak eklenir
+- Mobil ve dokunmatik kontrol: özellik olarak eklenir
+
+## Çekirdek döngü
+
+- Uç: basıncı harca, dalış, halka ve sıyırmayla geri kazan.
+- Çekirdeğe in, Bekçileri temizle, çekirdeği sök.
+- Baskı artar; çık ya da bir çekirdek daha al (puan 1, 3, 9).
+- Kapıyı savun, kalk; sonuç ekranı, yeniden in.
+
+## Hedef ve kaybetme
+
+Hedef: en az bir çekirdekle kapıdan kalkmak. Kaybetme yumuşak: ölüm zaman ve puan kaybettirir, tur sürer.
+
+## Yapım sırası
+
+1. Dilim: giriş, üç çekirdek, kapı savunması, kalkış; dört Bekçi ve üç silahla.
+
+## Tut
+
+(boş)

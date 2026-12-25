@@ -1,0 +1,9 @@
+word	where
+realistik dünya	terrain.js: fotoğraf dokulu katmanlı kanyon, Sky (Preetham) gökyüzü ve bulut, PMREM ortam ışığı, gölge
+uçuş dinamik ve eğlenceli	player.js durumlar; extras.js halka zinciri, sıyırma, çarpma dalgası
+Q sola E sağa dodge	config.js KEYS dodgeL/dodgeR; player.js
+kafa doğru baksın, bacaklar düz olmasın	armor.js: uçuşta baş/boyun FK, yürüyüş klibinden duruş kareleri; koşuda yön klipleri (Run_Left/Right/Back); gövde bakışı izler
+silah güzel, ateş güzel	armor.js tüfek modeli + yıldız namlu alevi; weapons.js izli mermi, geri tepme, saçılma
+poly artır	armor.js subdivide: 7.752 > 124.032 üçgen (Yüksek kademe)
+sayılar tabloda	config.js TUNE
+Türkçe	config.js TEXT

@@ -1,0 +1,79 @@
+// KAVRAN - gosterge paneli: hedef, isaretler, nisangah, basinc yayi, can, silah, uyarilar
+import * as THREE from 'three';
+import { tune, TEXT, POIS } from '../config.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function createHud(G) {
+  const H = {};
+  const el = {};
+  for (const id of ['hud', 'objText', 'cores', 'timer', 'markers', 'crosshair', 'hitmark', 'arc', 'arcFill', 'state', 'speed', 'shieldFill', 'armorFill', 'wName', 'wAmmo', 'wAlt', 'missileFill', 'missileText',
+    'prompt', 'promptText', 'promptFill', 'toast', 'warn', 'combo', 'damage', 'speedlines']) el[id] = $(id);
+  const v = new THREE.Vector3();
+  let toastT = 0, hitT = 0, hurtT = 0, comboT = 0, warnText = '', warnHold = 0, promptText = null, promptFrac = 0;
+
+  el.cores.innerHTML = '<i></i>'.repeat(tune.cores);
+  // isaretler: bes nokta, cekirdekler, en cok sekiz kilit
+  const markers = [], locks = [];
+  const marker = (cls) => { const d = document.createElement('div'); d.className = 'marker ' + cls; d.innerHTML = '<i></i><span></span>'; el.markers.appendChild(d); return d; };
+  for (const p of POIS) markers.push({ el: marker(p.gate ? 'gate' : p.core ? 'core' : ''), poi: p });
+  for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'marker lock'; el.markers.appendChild(d); locks.push(d); }
+
+  // dunya noktasini ekrana yansitir; arkadaysa ya da ekran disindaysa false
+  function project(pos, target) {
+    v.copy(pos).project(G.camera);
+    if (v.z > 1 || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.95) { target.style.display = 'none'; return false; }
+    target.style.display = ''; target.style.left = ((v.x * 0.5 + 0.5) * 100) + '%'; target.style.top = ((-v.y * 0.5 + 0.5) * 100) + '%';
+    return true;
+  }
+
+  H.show = (on) => el.hud.classList.toggle('hidden', !on);
+  H.toast = (text, kind = '') => { el.toast.textContent = text; el.toast.className = kind; el.toast.style.opacity = 1; toastT = 2.2; };
+  H.warn = (text) => { if (warnText !== text) G.audio.warn(); warnText = text; warnHold = 0.25; };
+  H.hit = (kill) => { hitT = kill ? 0.3 : 0.12; el.hitmark.classList.toggle('kill', kill); };
+  H.hurt = (from, amount) => { hurtT = Math.min(1, 0.4 + amount * 0.02); };
+  H.combo = (n) => { el.combo.textContent = n > 1 ? `${TEXT.ring} ×${n}` : TEXT.ring; el.combo.style.opacity = 1; comboT = 1.6; };
+  H.clear = () => { toastT = 0; comboT = 0; hurtT = 0; warnText = ''; promptText = null; el.toast.style.opacity = 0; };
+  H.prompt = (text, frac) => { promptText = text; promptFrac = frac; };
+
+  H.update = (dt) => {
+    const P = G.player, W = G.weapons, R = G.round, flying = P.flying() || P.state === 'entry';
+    // hedef ve cekirdekler
+    el.objText.textContent = R.objective();
+    [...el.cores.children].forEach((c, i) => c.classList.toggle('got', i < R.cores));
+    el.timer.textContent = R.phase === 'defend' ? Math.ceil(R.defendT) : '';
+    // ucus
+    el.state.textContent = P.state === 'ground' && !P.grounded ? '' : TEXT.states[P.state] ?? '';
+    el.speed.textContent = `${Math.round(P.vel.length() * 3.6)} km/sa · ${Math.max(0, Math.round(P.agl))} m`;
+    el.arcFill.style.strokeDashoffset = 126 * (1 - P.pressure / 100); el.arc.classList.toggle('locked', P.boostLocked);
+    el.shieldFill.style.width = (P.shield / tune.shield * 100) + '%'; el.armorFill.style.width = (Math.max(0, P.armor) / tune.armor * 100) + '%';
+    // silah
+    const mag = W.current === 'rifle' ? tune.rifleMag : tune.bombMag, other = W.current === 'rifle' ? 'bomb' : 'rifle';
+    el.wName.textContent = TEXT.weapons[W.current];
+    el.wAmmo.innerHTML = W.reloadT > 0 ? `<small>${TEXT.reloading}</small>` : `${W.ammo[W.current]} <small>/ ${mag}</small>`;
+    el.wAlt.textContent = `${TEXT.weapons[other]} ${W.ammo[other]}`;
+    const cd = Math.max(0, W.missileCd); el.missileFill.style.width = ((1 - cd / tune.missileCooldown) * 100) + '%';
+    el.missileText.textContent = `${TEXT.weapons.missile} · ${cd > 0 ? Math.ceil(cd) : TEXT.ready}`;
+    // nisangah
+    el.crosshair.classList.toggle('flying', flying); el.crosshair.style.setProperty('--gap', (4 + W.spread * 900 * (P.aiming ? 0.35 : 1)) + 'px');
+    hitT -= dt; el.hitmark.style.opacity = hitT > 0 ? 1 : 0;
+    // isaretler
+    for (const m of markers) {
+      const p = m.poi, core = p.core && G.scenery.cores.find((c) => c.poi === p);
+      const here = core ? core.pos : v.set(p.x, p.y + 8, p.z).clone(), d = Math.round(P.pos.distanceTo(here));
+      if (d < 45 || (core && core.taken)) { m.el.style.display = 'none'; continue; }
+      if (project(here, m.el)) m.el.lastChild.textContent = `${p.name} · ${d} m`;
+    }
+    locks.forEach((d, i) => { const e = W.locks[i]; if (e && !e.dead) project(e.center, d); else d.style.display = 'none'; });
+    // etkilesim
+    el.prompt.classList.toggle('hidden', !promptText);
+    if (promptText) { el.promptText.innerHTML = `<kbd>G</kbd>${promptText}`; el.promptFill.style.width = (promptFrac * 100) + '%'; }
+    // gecici yazilar
+    toastT -= dt; if (toastT <= 0) el.toast.style.opacity = 0;
+    comboT -= dt; if (comboT <= 0) el.combo.style.opacity = 0;
+    warnHold -= dt; if (warnHold <= 0) warnText = ''; el.warn.textContent = warnText;
+    hurtT = Math.max(0, hurtT - dt * 1.4); el.damage.style.opacity = Math.max(hurtT, P.armor < tune.armor * 0.3 && P.state !== 'dead' ? 0.35 : 0);
+    el.speedlines.style.opacity = flying ? Math.max(0, Math.min(0.9, (P.speed - tune.cruiseSpeed * 1.05) / 30)) : 0;
+  };
+  return H;
+}
