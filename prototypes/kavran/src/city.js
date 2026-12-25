@@ -95,13 +95,17 @@ export function createCity(G, shadows, quality = 1) {
             vec3 kvHp = kvRo + kvRd * kvT;
             kvC *= 0.55 + 0.6 * kvVn(kvHp.xz * 1.3 + kvHp.y * 0.7);
             kvC *= exp(-kvT * 0.16) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs));
-            float kvSlab = (1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5))) * (1.0 - kvRoof);
+            // kat doseme ve kolon kesitleri: yalnizca deligin kenarinda kalir, hasar arttikca onlar da kirilir
+            float kvKeep = (1.0 - smoothstep(0.62, 0.86, kvDs + (kvVn(kvP2 * 0.9 + 5.0) - 0.5) * 0.5)) * (1.0 - kvRoof);
+            float kvSlab = 1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5));
             float kvTan = abs(kvLn.x) > 0.5 ? kvRo.z : kvRo.x;
-            float kvCol = (1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5))) * (1.0 - kvRoof);
-            vec3 kvConc = vec3(0.46, 0.44, 0.41) * (0.5 + 0.65 * kvVn(kvP2 * 6.0));
-            kvC = mix(kvC, kvConc, max(kvSlab, kvCol) * step(kvVn(kvP2 * 1.7 + 3.0), 0.8));
-            float kvHeat = exp(-max(0.0, uTime - vInfo.w) * 0.1) * step(0.001, vInfo.w);
-            kvFire = vec3(1.0, 0.36, 0.06) * kvHeat * smoothstep(0.3, 0.85, kvVn(kvHp.xz * 0.9 + vec2(0.0, uTime * 1.7 - kvHp.y * 1.6))) * smoothstep(0.5, 0.95, kvDs) * 1.5;
+            float kvCol = 1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5));
+            vec3 kvConc = vec3(0.3, 0.29, 0.27) * (0.45 + 0.7 * kvVn(kvP2 * 6.0));
+            kvC = mix(kvC, kvConc, max(kvSlab, kvCol) * kvKeep * step(kvVn(kvP2 * 2.3 + 3.0), 0.72));
+            // yangin: odalarin dibinde titresen kor, zamanla soner
+            float kvHeat = exp(-max(0.0, uTime - vInfo.w) * 0.16) * step(0.001, vInfo.w);
+            float kvFl = kvVn(vec2(kvHp.x + kvHp.z, kvHp.y) * 0.45 + vec2(uTime * 0.25, -uTime * 0.6)) * kvVn(kvHp.xz * 1.7 + uTime * 0.9);
+            kvFire = vec3(1.0, 0.33, 0.05) * kvHeat * smoothstep(0.22, 0.6, kvFl) * (1.0 - smoothstep(0.1, 0.75, fract(kvHp.y / uTile.z))) * smoothstep(0.5, 0.95, kvDs) * 1.1;
             diffuseColor.rgb = kvC;
           }
           float kvFlat = max(kvHole, max(kvSoot, kvRoof));`)
@@ -157,7 +161,7 @@ export function createCity(G, shadows, quality = 1) {
   }
   for (const plan of plans) {
     const vol = plan.hx * plan.hz * 4 * plan.h;
-    C.buildings.push({ ...plan, max: clamp(260 + vol * 0.0035, 260, 2600), hp: 0, dead: false, fall: 0, axis: rand() * 6.28 });
+    C.buildings.push({ ...plan, max: clamp(tune.cityHp * (1 + vol / 9000), tune.cityHp, tune.cityHp * 7), hp: 0, dead: false, fall: 0, axis: rand() * 6.28 });
   }
   function clearTile(p) { if (!p.tile) return; const t = p.tile; for (let y = 0; y < t.h; y++) dmgData.fill(0, (t.y + y) * DS + t.x, (t.y + y) * DS + t.x + t.w); dmgDirty = true; }
   function tileFor(p) {
@@ -201,8 +205,14 @@ export function createCity(G, shadows, quality = 1) {
   const dirty = () => { for (const f of facs) { f.mesh.instanceMatrix.needsUpdate = true; if (f.mesh.instanceColor) f.mesh.instanceColor.needsUpdate = true; for (const k in f.geo.attributes) if (k[0] === 'a') f.geo.attributes[k].needsUpdate = true; } if (dmgDirty) { dmgTex.needsUpdate = true; dmgDirty = false; } };
   dirty();
 
+  // kirik parca bicimi: koseleri oynatilmis on iki yuzlu (kutu degil)
+  function chunkGeo(seed) {
+    const g = new THREE.DodecahedronGeometry(0.62, 0), a = g.attributes.position, r = rng(seed);
+    const key = new Map(); for (let i = 0; i < a.count; i++) { const k = `${a.getX(i).toFixed(2)},${a.getY(i).toFixed(2)},${a.getZ(i).toFixed(2)}`; if (!key.has(k)) key.set(k, 0.7 + r() * 0.6); const q = key.get(k); a.setXYZ(i, a.getX(i) * q, a.getY(i) * q, a.getZ(i) * q); }
+    g.computeVertexNormals(); return g;
+  }
   // ---- enkaz: yikilan binadan geriye kalan doseme ve duvar parcalari ----
-  const NR = 1500, rubMat = new THREE.MeshStandardMaterial({ roughness: 0.96 });
+  const NR = 2600, rubMat = new THREE.MeshStandardMaterial({ roughness: 0.96 });
   rubMat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -210,18 +220,17 @@ export function createCity(G, shadows, quality = 1) {
       float rbN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(rbH(i), rbH(i + vec3(1, 0, 0)), f.x), mix(rbH(i + vec3(0, 1, 0)), rbH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(rbH(i + vec3(0, 0, 1)), rbH(i + vec3(1, 0, 1)), f.x), mix(rbH(i + vec3(0, 1, 1)), rbH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.7 + 0.4 * rbN(vRw * 0.8) + 0.35 * rbN(vRw * 4.0);');
   };
-  const rubMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rubMat, NR); rubMesh.frustumCulled = false; rubMesh.castShadow = shadows; rubMesh.receiveShadow = true; scene.add(rubMesh);
+  rubMat.flatShading = true; const rubMesh = new THREE.InstancedMesh(chunkGeo(11), rubMat, NR); rubMesh.frustumCulled = false; rubMesh.castShadow = shadows; rubMesh.receiveShadow = true; scene.add(rubMesh);
   for (let i = 0; i < NR; i++) { rubMesh.setMatrixAt(i, ZERO); rubMesh.setColorAt(i, color.set(0x8a8782)); }
   let rubAt = 0;
   const CONC = [0x8f8b85, 0x77736d, 0x5d5a56, 0x9a948a, 0x48423c], BRICK = [0x8a5a48, 0x7a4c3c, 0x9a6a55, 0x6f4436, 0x77736d];
   function pile(b) {
-    const m = b.parts[0], rh = clamp(b.h * 0.09, 3, 11), n = Math.round(clamp(m.hx * m.hz / 14, 16, 70));
+    const m = b.parts[0], rh = clamp(b.h * 0.09, 3, 11);
     const put = (x, y, z, sx, sy, sz, rx, ry, rz, hex) => { dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); rubMesh.setMatrixAt(rubAt, dummy.matrix); rubMesh.setColorAt(rubAt, color.set(hex)); rubAt = (rubAt + 1) % NR; };
-    put(m.x, GROUND + 0.3, m.z, m.hx * 2.1, 0.9, m.hz * 2.1, 0, 0, 0, 0x6e6a64);
-    const pal = BRICKY(m.k) ? BRICK : CONC;
-    for (let i = 0; i < n; i++) { // kirik dosemeler, duvar parcalari, tugla obekleri: ortaya dogru yukselen yigin
-      const u = Math.random() * 2 - 1, v = Math.random() * 2 - 1, k = 1 - Math.max(Math.abs(u), Math.abs(v)) * 0.8, small = i % 3 > 0;
-      put(m.x + u * m.hx * 1.08, GROUND + 0.4 + rh * k * (0.15 + 0.6 * Math.random()), m.z + v * m.hz * 1.08, small ? 0.8 + Math.random() * 2.2 : 3 + Math.random() * Math.min(7, m.hx), small ? 0.5 + Math.random() * 1.4 : 0.3 + Math.random() * 0.5, small ? 0.8 + Math.random() * 2.2 : 3 + Math.random() * Math.min(6, m.hz), (Math.random() - 0.5) * 1.3, Math.random() * 3.14, (Math.random() - 0.5) * 1.3, pick(small ? pal : CONC));
+    const pal = BRICKY(m.k) ? BRICK : CONC, n2 = Math.round(clamp(m.hx * m.hz / 5, 40, 150));
+    for (let i = 0; i < n2; i++) { // kirik beton, tugla obekleri: ortaya dogru yukselen, kenarlardan tasan yigin
+      const u = Math.random() * 2 - 1, v = Math.random() * 2 - 1, k = 1 - Math.max(Math.abs(u), Math.abs(v)) * 0.85, big = i % 5 === 0, sz = big ? 2.5 + Math.random() * 3.5 : 0.7 + Math.random() * 1.8;
+      put(m.x + u * m.hx * 1.15, GROUND + sz * 0.2 + rh * k * (0.1 + 0.75 * Math.random()), m.z + v * m.hz * 1.15, sz * (0.7 + Math.random() * 0.8), sz * (0.3 + Math.random() * 0.5), sz * (0.7 + Math.random() * 0.8), rs(0.9), Math.random() * 6.28, rs(0.9), pick(big ? CONC : pal));
     }
     rubMesh.instanceMatrix.needsUpdate = true; rubMesh.instanceColor.needsUpdate = true;
     return rh;
@@ -231,7 +240,7 @@ export function createCity(G, shadows, quality = 1) {
   const fragGeos = [];
   {
     const src = new DestructibleMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial());
-    const out = src.fracture(new FractureOptions({ fractureMethod: 'voronoi', fragmentCount: quality < 1 ? 36 : 64, seed: 7, voronoiOptions: { mode: '3D' } }));
+    const out = src.fracture(new FractureOptions({ fractureMethod: 'voronoi', fragmentCount: quality < 1 ? 40 : 90, seed: 7, voronoiOptions: { mode: '3D' } }));
     for (const f of out) { f.geometry.computeBoundingBox(); fragGeos.push({ geo: f.geometry, c: f.position.clone(), half: f.geometry.boundingBox.getSize(new V3()).multiplyScalar(0.5) }); }
   }
   const innerMat = new THREE.MeshStandardMaterial({ color: 0x8d8983, roughness: 0.95 });
@@ -283,27 +292,30 @@ export function createCity(G, shadows, quality = 1) {
     return best;
   }
   const rs = (k) => (Math.random() - 0.5) * 2 * k;
+  // kopan govde parcasi butun kalmaz: tugla ve beton kirigina dagilir
+  function crumble(fr, p, vy) {
+    const me = fr.mesh, pal = BRICKY(p.k) ? BRICK : CONC, hx = fr.g.half.x * p.hx * 2, hy = fr.hh, hz = fr.g.half.z * p.hz * 2, n = Math.round((quality < 1 ? 9 : 20) * clamp(hx * hy * hz / 60, 0.5, 1.6));
+    for (let i = 0; i < n; i++) {
+      const small = i % 3 > 0, sz = small ? 0.25 + Math.random() * 0.45 : 0.8 + Math.random() * 1.9;
+      const g = gib(tmp.set(me.position.x + rs(hx), me.position.y + rs(hy), me.position.z + rs(hz)), [sz * (0.7 + Math.random() * 0.7), sz * (0.4 + Math.random() * 0.5), sz * (0.7 + Math.random() * 0.7)], pick(small ? pal : CONC), null, 3 + Math.random() * 4);
+      g.v.x += fr.v.x * 0.7; g.v.z += fr.v.z * 0.7; g.v.y = vy + rs(2.5);
+    }
+    G.fx.plume(tmp.copy(me.position), 5 + Math.random() * 6, [0.52, 0.5, 0.47], 0.4, 0.5 + Math.random() * 1.5, 2.5 + Math.random() * 3, fr.v.x * 0.4, fr.v.z * 0.4);
+  }
   function stepRig(rig, t, dt) {
-    const p = rig.p, drop = 4.2 * t * t, vdrop = 8.4 * t; let moving = 0;
+    const p = rig.p, drop = 3.6 * t * t, vdrop = 7.2 * t; let moving = 0;
     for (const fr of rig.frs) {
       const me = fr.mesh;
       if (fr.out === 0) { // govde hala bir arada: asagi coker, catlaklar acilir
         me.position.y = fr.rest - drop; const j = Math.min(0.12, t * 0.05); me.rotation.set(fr.jx * j, 0, fr.jz * j);
-        if (me.position.y - fr.hh < GROUND + fr.crush) { fr.out = 1; const a = Math.atan2(me.position.z - p.z, me.position.x - p.x) + rs(0.6), sp = 3 + Math.random() * 9; fr.v.set(Math.cos(a) * sp, -vdrop * 0.35, Math.sin(a) * sp); fr.w.set(rs(2.2), rs(1), rs(2.2)); }
+        if (me.position.y - fr.hh < GROUND + fr.crush) { fr.out = 1; const a = Math.atan2(me.position.z - p.z, me.position.x - p.x) + rs(0.6), sp = 2 + Math.random() * 7; fr.v.set(Math.cos(a) * sp, -vdrop * 0.4, Math.sin(a) * sp); fr.w.set(rs(1.5), rs(1), rs(1.5)); crumble(fr, p, fr.v.y); }
         moving++; continue;
       }
       if (fr.out === 2) continue;
+      if (fr.out === 1 && fr.k === 1) { fr.k = 0.99; if (t < 0.1) crumble(fr, p, fr.v.y); } // ilk patlamada kopanlar
       moving++; fr.v.y -= 21 * dt; me.position.addScaledVector(fr.v, dt); me.rotation.x += fr.w.x * dt; me.rotation.y += fr.w.y * dt; me.rotation.z += fr.w.z * dt;
-      const floor = GROUND + Math.min(fr.hh, Math.min(fr.g.half.x * p.hx * 2, fr.g.half.z * p.hz * 2)) * fr.k * 0.6;
-      if (me.position.y < floor) {
-        me.position.y = floor;
-        if (fr.k === 1) { // yere carpan parca kirilir: tugla ve beton sacilir, toz kalkar
-          fr.k = 0.42; me.scale.multiplyScalar(0.42);
-          const pal = BRICKY(p.k) ? BRICK : CONC; for (let n = 0; n < 9; n++) gib(tmp.copy(me.position).setY(floor + 0.5 + Math.random() * 2), n < 5 ? [0.24, 0.12, 0.12] : [0.5 + Math.random() * 1.6, 0.2 + Math.random() * 0.4, 0.5 + Math.random() * 1.4], pick(pal), null, 7 + Math.random() * 6);
-          G.fx.plume(tmp.copy(me.position).setY(GROUND + 1.5), 5 + Math.random() * 6, [0.52, 0.5, 0.47], 0.45, 1 + Math.random() * 2, 3 + Math.random() * 3, fr.v.x * 0.5, fr.v.z * 0.5);
-        }
-        if (fr.v.y < -4) { fr.v.y *= -0.14; fr.v.x *= 0.45; fr.v.z *= 0.45; fr.w.multiplyScalar(0.35); } else { fr.out = 2; }
-      }
+      fr.k *= Math.exp(-dt * 5); me.scale.set(p.hx * 2 * fr.k, p.h * fr.k, p.hz * 2 * fr.k);
+      if (fr.k < 0.06 || me.position.y < GROUND) { fr.out = 2; me.visible = false; }
     }
     return moving;
   }
@@ -325,7 +337,7 @@ export function createCity(G, shadows, quality = 1) {
   const outV = new V3(), hitV = new V3();
   function hurtBuilding(b, dmg, p, part) {
     if (b.dead || dmg <= 0) return;
-    b.hp -= dmg; part = part || b.parts[0];
+    b.hp -= dmg < 60 ? dmg * 0.35 : dmg; part = part || b.parts[0]; // mermi cepheyi oyar, tasiyiciyi az yorar
     // en yakin yuzey noktasi ve disari yon
     hitV.set(clamp(p.x, part.x - part.hx, part.x + part.hx), clamp(p.y, GROUND + part.y0, GROUND + part.y0 + part.h), clamp(p.z, part.z - part.hz, part.z + part.hz));
     const ex = part.hx - Math.abs(hitV.x - part.x), ez = part.hz - Math.abs(hitV.z - part.z), ey = GROUND + part.y0 + part.h - hitV.y;
@@ -335,11 +347,13 @@ export function createCity(G, shadows, quality = 1) {
     const got = paint(part, hitV, big ? r * 1.25 : r, big ? 1 : 0.5);
     if (big) { // cephe parcalanir: tuglalar ve beton dokulur, toz kalkar, yangin baslar
       facs[part.k].info[part.i * 4 + 3] = G.time + 0.01;
+      G.audio.rubble?.(hitV, !BRICKY(part.k));
       const n = Math.round(clamp(r * 5, 14, 44));
-      for (let i = 0; i < n; i++) gib(tmp.set(hitV.x + rs(r * 0.6), hitV.y + rs(r * 0.6), hitV.z + rs(r * 0.6)).addScaledVector(outV, 0.6), i % 4 ? [0.24 + Math.random() * 0.2, 0.12, 0.12 + Math.random() * 0.1] : [0.4 + Math.random() * 1.3, 0.15 + Math.random() * 0.4, 0.4 + Math.random() * 1.1], pick(pal), outV, 5 + r);
+      for (let i = 0; i < n; i++) gib(tmp.set(hitV.x + rs(r * 0.6), hitV.y + rs(r * 0.6), hitV.z + rs(r * 0.6)).addScaledVector(outV, 0.6), i % 5 ? [0.24 + Math.random() * 0.2, 0.14, 0.14 + Math.random() * 0.1] : [0.4 + Math.random() * 0.9, 0.2 + Math.random() * 0.3, 0.4 + Math.random() * 0.8], pick(i % 5 ? pal : CONC), outV, 5 + r);
       G.fx.debris(hitV, 14, 9 + r, 0.22, [0.42, 0.41, 0.4]); G.fx.puff(tmp.copy(hitV).addScaledVector(outV, 1.5), 6, 2.5 + r * 0.6, GREY, 0.4, 1.8, r * 0.6);
       if (got > 0) addFire(hitV, Math.min(5, r * 0.6), outV);
     } else if (dmg > 10) { // mermi: birkac tugla kopar
+      G.audio.impact?.(hitV);
       for (let i = 0; i < 3; i++) gib(tmp.copy(hitV).addScaledVector(outV, 0.3), [0.22 + Math.random() * 0.1, 0.11, 0.11], pick(pal), outV, 4);
       G.fx.puff(tmp.copy(hitV).addScaledVector(outV, 0.4), 1, 0.9, GREY, 0.35, 1, 0.3); G.fx.debris(hitV, 2, 6, 0.1, [0.42, 0.41, 0.4]);
     }
@@ -436,15 +450,16 @@ export function createCity(G, shadows, quality = 1) {
   }
 
   // ================= kopan parcalar =================
-  const NG = Math.round(900 * quality), gibMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), NG), gibs = [];
+  const NG = Math.round(3600 * quality), gibMesh = new THREE.InstancedMesh(chunkGeo(3), new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), NG), gibs = [];
   gibMesh.frustumCulled = false; gibMesh.castShadow = shadows; gibMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(gibMesh);
   for (let i = 0; i < NG; i++) { gibs.push({ p: new V3(), v: new V3(), r: new THREE.Euler(), w: new V3(), s: [1, 1, 1], life: 0 }); gibMesh.setMatrixAt(i, ZERO); gibMesh.setColorAt(i, color.set(0)); }
   let gibAt = 0;
   function gib(p, size, hex, dir, power) {
     const g = gibs[gibAt]; gibMesh.setColorAt(gibAt, color.set(hex)); gibMesh.instanceColor.needsUpdate = true; gibAt = (gibAt + 1) % NG;
-    g.p.copy(p); g.s = size; g.life = 7 + Math.random() * 5;
+    g.p.copy(p); g.s = size; g.life = 12 + Math.random() * 10;
     g.v.set((Math.random() - 0.5) * power, Math.random() * power * 0.9 + 2, (Math.random() - 0.5) * power); if (dir) g.v.addScaledVector(dir, power * 0.8);
     g.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); g.w.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+    return g;
   }
   function stepGibs(dt) {
     let any = false;
@@ -463,17 +478,40 @@ export function createCity(G, shadows, quality = 1) {
   // ================= yayalar ve araclar =================
   const NP = Math.round(tune.cityPeds * Math.max(0.5, quality)), NC = Math.round(tune.cityCars * Math.max(0.5, quality));
   const lambert = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
-  const bodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.66, 0.28).translate(0, 1.2, 0), lambert(), NP);
-  const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 8, 6).translate(0, 1.72, 0), lambert(), NP);
-  const legMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.19, 0.88, 0.2).translate(0, -0.44, 0), lambert(), NP * 2);
-  const armMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.62, 0.14).translate(0, -0.31, 0), lambert(), NP * 2);
+  // yayalar: indirilen modeller (Quaternius, CC0). Yuruyus ve kosu kareleri acilista bir kez pisirilir, her kare ornekli cizilir.
+  const WF = 8, RF = 6, pedKinds = [], pedMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), pedMeshes = [];
+  for (const name of ['man', 'suit', 'dress', 'casual', 'business']) {
+    const src = G.assets.models['people/' + name]; if (!src) continue;
+    const root = src.scene, mixer = new THREE.AnimationMixer(root), find = (re) => src.animations.find((a) => re.test(a.name));
+    const clips = { walk: find(/walk(ing)?$/i), run: find(/(_|\|)run(ning)?$/i) }; if (!clips.walk || !clips.run) continue;
+    const skins = []; root.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+    const k = 1.75 * src.unit, cx = (src.box.min.x + src.box.max.x) / 2, cz = (src.box.min.z + src.box.max.z) / 2, kind = { walk: [], run: [] };
+    for (const [key, n] of [['walk', WF], ['run', RF]]) {
+      const act = mixer.clipAction(clips[key]); act.play();
+      for (let f = 0; f < n; f++) {
+        mixer.setTime(clips[key].duration * f / n); root.updateMatrixWorld(true);
+        const pos = [], col = [], idx = []; let base = 0;
+        for (const m of skins) {
+          m.skeleton.update(); const a = m.geometry.attributes.position, c = m.material.color;
+          for (let v = 0; v < a.count; v++) { m.getVertexPosition(v, tmp).applyMatrix4(m.matrixWorld); pos.push((tmp.x - cx) * k, (tmp.y - src.minY) * k, (tmp.z - cz) * k); col.push(c.r, c.g, c.b); }
+          const ix = m.geometry.index; if (ix) for (let q = 0; q < ix.count; q++) idx.push(base + ix.getX(q)); else for (let q = 0; q < a.count; q++) idx.push(base + q);
+          base += a.count;
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+        const mesh = new THREE.InstancedMesh(g, pedMat, NP); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = shadows; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, color.set(0xffffff)); scene.add(mesh);
+        kind[key].push(mesh); pedMeshes.push(mesh);
+      }
+      act.stop(); mixer.uncacheAction(clips[key]);
+    }
+    pedKinds.push(kind);
+  }
   const carGeo = merged([
     [new THREE.BoxGeometry(1.9, 0.75, 4.4), mat4(0, 0.72, 0), 0xffffff], [new THREE.BoxGeometry(1.7, 0.62, 2.3), mat4(0, 1.38, -0.2), 0x1d242c], [new THREE.BoxGeometry(1.74, 0.1, 2.34), mat4(0, 1.72, -0.2), 0xffffff],
     [new THREE.BoxGeometry(1.5, 0.16, 0.06), mat4(0, 0.82, 2.21), 0xfff6d8], [new THREE.BoxGeometry(1.5, 0.14, 0.06), mat4(0, 0.84, -2.21), 0xb01818],
     ...[[-0.95, 1.4], [0.95, 1.4], [-0.95, -1.4], [0.95, -1.4]].map(([x, z]) => [new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10).rotateZ(Math.PI / 2), mat4(x, 0.36, z), 0x0c0c0e]),
   ]);
   const carMesh = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35 }), NC);
-  for (const m of [bodyMesh, headMesh, legMesh, armMesh, carMesh]) { m.frustumCulled = false; m.castShadow = shadows; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, color.set(0xffffff)); } scene.add(m); }
+  for (const m of [carMesh]) { m.frustumCulled = false; m.castShadow = shadows; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, color.set(0xffffff)); } scene.add(m); }
   const pedSlots = [...Array(NP).keys()], carSlots = [...Array(NC).keys()], wrecks = [], pending = [];
   const PED = { radius: 0.8, height: 1.8, name: 'Yaya', still: false, air: false }, CAR = { radius: 2.3, height: 1.6, name: 'Araç', still: false, air: false };
   const lane = (ax, dir) => (ax === 0 ? dir : -dir) * 4.6;
@@ -503,15 +541,12 @@ export function createCity(G, shadows, quality = 1) {
     place(e); const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < minD || d > (ped ? 300 : 430)) return;
     e.slot = slots.pop();
     if (ped) { e.hp = e.maxHp = 40; e.speed = 1.2 + Math.random() * 0.8; e.size = 0.9 + Math.random() * 0.22; e.shirt = pick(SHIRT); e.pants = pick(PANTS); e.skin = pick(SKIN);
-      bodyMesh.setColorAt(e.slot, color.set(e.shirt)); headMesh.setColorAt(e.slot, color.set(e.skin));
-      for (const k of [0, 1]) { legMesh.setColorAt(e.slot * 2 + k, color.set(e.pants)); armMesh.setColorAt(e.slot * 2 + k, color.set(e.shirt)); }
-      for (const q of [bodyMesh, headMesh, legMesh, armMesh]) q.instanceColor.needsUpdate = true;
+      e.model = Math.floor(Math.random() * pedKinds.length); e.tint = 0.75 + Math.random() * 0.35;
     } else { const big = Math.random(); e.kind = big < 0.72 ? [1, 1, 1] : big < 0.9 ? [1.08, 1.35, 1.2] : [1.3, 1.9, 2.5]; e.hp = e.maxHp = 140 * e.kind[2]; e.speed = (9 + Math.random() * 7) / Math.sqrt(e.kind[2]); e.paint = pick(PAINT);
       e.def = { ...CAR, radius: 2.3 * Math.max(1, e.kind[2] * 0.75), height: 1.6 * e.kind[1] }; carMesh.setColorAt(e.slot, color.set(e.paint)); carMesh.instanceColor.needsUpdate = true; }
     advance(e, 0); e.yaw = e.goal; E.list.push(e);
   }
-  function retire(e) { const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); if (e.ped) { hidePed(e.slot); pedSlots.push(e.slot); } }
-  function hidePed(s) { bodyMesh.setMatrixAt(s, ZERO); headMesh.setMatrixAt(s, ZERO); for (const k of [0, 1]) { legMesh.setMatrixAt(s * 2 + k, ZERO); armMesh.setMatrixAt(s * 2 + k, ZERO); } }
+  function retire(e) { const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); if (e.ped) pedSlots.push(e.slot); }
   function kill(e, dir, amount) {
     e.dead = true; E.kills++; const pow = clamp(4 + amount * 0.035, 5, 16);
     if (e.ped) { // parcalanir: govde, bas, kollar, bacaklar ayri ayri savrulur
@@ -580,21 +615,19 @@ export function createCity(G, shadows, quality = 1) {
   const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
   E.update = (dt) => {
     const k = 1 - Math.exp(-dt * 7);
+    for (const m of pedMeshes) m.count = 0;
     for (const e of E.list) {
       e.yaw = turn(e.yaw, e.goal, k);
       if (e.ped) {
-        const s = e.slot, z = e.size, run = e.panic > 0, sw = Math.sin(e.phase) * (run ? 0.95 : 0.55), bob = Math.abs(Math.cos(e.phase)) * 0.04, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
-        dummy.rotation.order = 'YXZ'; dummy.scale.setScalar(z);
-        dummy.position.set(e.pos.x, e.pos.y + bob, e.pos.z); dummy.rotation.set(run ? 0.22 : 0.04, e.yaw, 0); dummy.updateMatrix(); bodyMesh.setMatrixAt(s, dummy.matrix); headMesh.setMatrixAt(s, dummy.matrix);
-        for (const q of [0, 1]) {
-          const side = q ? 1 : -1, a = sw * side;
-          dummy.position.set(e.pos.x + cy * side * 0.13 * z, e.pos.y + 0.9 * z + bob, e.pos.z - sy * side * 0.13 * z); dummy.rotation.set(a, e.yaw, 0); dummy.updateMatrix(); legMesh.setMatrixAt(s * 2 + q, dummy.matrix);
-          dummy.position.set(e.pos.x + cy * side * 0.32 * z, e.pos.y + 1.5 * z + bob, e.pos.z - sy * side * 0.32 * z); dummy.rotation.set(run ? -2.7 + a * 0.4 : -a * 0.8, e.yaw, side * 0.08); dummy.updateMatrix(); armMesh.setMatrixAt(s * 2 + q, dummy.matrix);
-        }
+        const kind = pedKinds[e.model]; if (!kind) continue;
+        const run = e.panic > 0, list = run ? kind.run : kind.walk, ph = (e.phase / 6.2832) % 1, mesh = list[Math.floor(ph * list.length) % list.length], n = mesh.count++;
+        dummy.rotation.order = 'YXZ'; dummy.scale.setScalar(e.size); dummy.position.copy(e.pos); dummy.rotation.set(0, e.yaw, 0); dummy.updateMatrix();
+        mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n, color.setScalar(e.tint));
       } else {
         dummy.rotation.order = 'YXZ'; dummy.position.copy(e.pos); dummy.rotation.set(0, e.yaw, 0); dummy.scale.set(e.kind[0], e.kind[1], e.kind[2]); dummy.updateMatrix(); carMesh.setMatrixAt(e.slot, dummy.matrix);
       }
     }
+    for (const m of pedMeshes) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     for (let i = wrecks.length - 1; i >= 0; i--) { // yanan govde: havaya kalkar, duser, bir sure tuter
       const w = wrecks[i]; w.t -= dt; w.vy -= 22 * dt; w.lift = Math.max(0, w.lift + w.vy * dt); if (w.lift <= 0) { w.vy = 0; w.spin = 0; } w.yaw += w.spin * dt;
       if (w.t <= 0) { wrecks.splice(i, 1); carMesh.setMatrixAt(w.slot, ZERO); carSlots.push(w.slot); continue; }
@@ -602,7 +635,7 @@ export function createCity(G, shadows, quality = 1) {
       dummy.rotation.order = 'YXZ'; dummy.position.set(w.pos.x, w.pos.y + w.lift, w.pos.z); dummy.rotation.set(w.lift * 0.2, w.yaw, w.roll); dummy.scale.set(w.kind[0], w.kind[1] * 0.85, w.kind[2]); dummy.updateMatrix(); carMesh.setMatrixAt(w.slot, dummy.matrix);
     }
     dummy.rotation.order = 'XYZ'; dummy.scale.setScalar(1);
-    for (const m of [bodyMesh, headMesh, legMesh, armMesh, carMesh]) m.instanceMatrix.needsUpdate = true;
+    carMesh.instanceMatrix.needsUpdate = true;
     stepGibs(dt); stepFalling(dt); stepFires(dt);
     uNight.value = G.sky.night; uTime.value = G.time;
   };

@@ -66,7 +66,7 @@ export const TUNE = {
   slingTime: t(1.8, 0, 4, 0.1), chainTime: t(5, 2, 10, 0.5), chainPressure: t(4, 0, 12, 1),
   dayLength: t(540, 120, 1800, 30),
   // ---- sehir: yikim ----
-  cityBullet: t(28, 5, 120, 1), cityBlast: t(3, 0.5, 10, 0.5), cityRam: t(4, 0, 12, 0.5), cityPeds: t(110, 0, 160, 10), cityCars: t(55, 0, 90, 5),
+  endlessFlight: t(1, 0, 1, 1), cityHp: t(2400, 300, 8000, 100), cityBullet: t(28, 5, 120, 1), cityBlast: t(3, 0.5, 10, 0.5), cityRam: t(4, 0, 12, 0.5), cityPeds: t(110, 0, 160, 10), cityCars: t(55, 0, 90, 5),
   alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 

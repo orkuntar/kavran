@@ -306,7 +306,7 @@ export function createPlayer(G) {
     if (P.state !== 'entry' && Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)) > tune.bound) { G.hud.warn(TEXT.storm); P.stormT = (P.stormT || 0) + h; if (P.stormT > 0.5) { P.stormT = 0; P.damage(8, null); } }
     // kalkan dolumu
     P.shieldWait -= h; if (P.shieldWait <= 0 && P.shield < P.maxShield()) P.shield = Math.min(P.maxShield(), P.shield + tune.shieldRate * h);
-    P.pressure = clamp(P.pressure, 0, 100);
+    P.pressure = tune.endlessFlight ? 100 : clamp(P.pressure, 0, 100); P.boostLocked = tune.endlessFlight ? false : P.boostLocked; // serbest dolasim: ucus enerjisi bitmez
     // son ugranan nokta: yeniden dogma yeri
     for (const p of POIS) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 220) P.lastPoi = p;
     for (const p of P.spawns) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 160) P.lastPoi = p; // ele gecirilen karakollar

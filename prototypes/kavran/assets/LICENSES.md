@@ -51,3 +51,7 @@ SOFTWARE.
 - `facade/facade001_*`, `facade006_*`, `facade018a_*`, `facade020a_*`, `facade021a_*`, `facade023a_*` (color, normal, rough, metal; 1K JPG, yeniden sıkıştırıldı): ambientCG (ambientcg.com) Facade001, Facade006, Facade018A, Facade020A, Facade021A, Facade023A. Lisans: CC0 1.0.
 
 - `../vendor/three-pinata.es.js`: three-pinata 2.0.1 (github.com/dgreenheck/three-pinata), Daniel Greenheck. Lisans: MIT.
+
+- `sfx/*.wav` (26 dosya; mono 32 kHz'e çevrildi, ses düzeyi eşitlendi): "150 Combat Sound Effects" paketi (opengameart.org/node/195932). Kullanılan kaynaklar: Cosmo Myzrail Gorynych, CoMiGo's Bleeps and Bloops (shot, launch, missile, heavy, blast, glass, break, hit); Kenney, Sci-fi Sounds (exp, low); Kenney, Impact Sounds (thud). Lisans: CC0 1.0.
+
+- `models/people/man.glb`, `suit.glb`, `dress.glb`, `casual.glb`, `business.glb`: Quaternius (poly.pizza: Man, Man in Suit, Woman in Dress, Casual Character, Business Man). Lisans: CC0 1.0.

@@ -29,6 +29,12 @@ After play: "bir bok görmüyorum ışıktan. Haritayı komple şehir haritasın
 After play: "her şeyi yıkılabilir yapalım, sokaklardan insanlar geçsin onları da parçalayabilelim, arabalar geçsin onlarıda parçalayalım. Düşman koyma freeroam olacak."
 After play: "destructionlar çok çocukça olmuş, binaler ve yıkılmaları ekteki gibi olacak"
 After play: "şehirde çok kare olmuş minecraft mı yapıyorusn aq gerçekçi olsun diyorum gerçekçi. Realistik bir oyun olacak bu gerekirse asset indir"
+After play: "bina yıkılışlarını realistik yap github repolarını araştır böyle bir şey bulursan kullan lütfen"
+After play: "içerideki tuğlalar da parçalansın. piksel piksel parçalanabilir istiyorum"
+After play: "sesleri tamamen sıfırdan bul çok komik ve çocuksu duruoyr. İnsanlar da kalitesiz, asset indir"
+After play: "binalar hemen çöküyor, bu kadar basit olmamalı."
+After play: "çöküş tüm parçaların parçalanması ile olmalı, kare kare bloklarla değil"
+After play: "halen binaların kolonları parçalanmıyor, oyunun açılışı direkt başlamasın. Uçuş enerjimiz bitmesin."
 
 ## Kaçın
 
@@ -99,6 +105,12 @@ After play: "şehirde çok kare olmuş minecraft mı yapıyorusn aq gerçekçi o
 - [x] Yıkım isabet yerinde: cephede yırtık delik, içeride katlar ve bölme duvarları, is, alev ve kara duman, dökülen beton; can bitince bina toz bulutuyla çöker, enkaz yığını kalır
 - [x] Yayalar ve araçlar yolda dolaşır, vurulur, ezilir; sokak lambası ve ağaçlar kırılır
 - [x] Parlama giderildi: kameraya yakın parçacıklar söner, bloom ve pozlama kısıldı
+- [x] Cephe hasarı 1 m çözünürlüklü hasar haritasına boyanır: mermi birkaç tuğla koparır, patlama düzensiz delik açar; kenarlar tuğla ve cam paneli adımlarıyla kırılır, kolon ve döşemeler de hasarla yok olur
+- [x] Çöküş: gövde Voronoi parçalarına bölünür (three-pinata, MIT), alttan çökerken her parça tuğla ve beton kırığına dağılır; enkaz düzensiz kırıklardan oluşur
+- [x] Binalar dayanıklı: can hacme göre 2400 ile 16800 arası, mermi taşıyıcıya az zarar verir
+- [x] Sesler kayıt dosyalarından (CC0): silah, patlama, cam ve duvar kırılması, çarpma, çöküş gürlemesi; bip ve melodiler kaldırıldı; uzak ses kısık, boğuk ve gecikmeli
+- [x] Yayalar indirilen modeller (Quaternius, CC0), yürüme ve koşma kareleriyle
+- [x] Uçuş enerjisi bitmez
 
 ## Kapsam dışı
 
