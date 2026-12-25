@@ -44,6 +44,7 @@ export function createRound(G) {
   // Bekci oldu: puan, seri, yuva odulu
   R.onKill = (e) => {
     R.points += (POINTS[e.type] || 50) * (e.elite ? 3 : 1);
+    if (G.player.flying()) G.player.addSurge(tune.surgeKill); // havada oldurmek akimi besler
     if (e.elite) R.elites++;
     if (e.type === 'yuva') {
       R.nests++; R.damageBonus += tune.nestBonus; G.player.armor = tune.armor; G.hud.toast(TEXT.nestDown, 'gold'); G.audio.core();

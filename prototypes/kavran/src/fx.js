@@ -5,7 +5,7 @@ import { EXPLOSIONS } from '../config.js';
 const V3 = THREE.Vector3;
 
 // Tek cizim cagrisiyla parcacik havuzu. additive: kivilcim ve alev; degilse duman ve toz.
-function particlePool(scene, capacity, additive) {
+function particlePool(scene, capacity, additive, star = false) {
   const pos = new Float32Array(capacity * 3), col = new Float32Array(capacity * 4), size = new Float32Array(capacity);
   const vel = new Float32Array(capacity * 3), life = new Float32Array(capacity), age = new Float32Array(capacity);
   const base = new Float32Array(capacity * 2), grav = new Float32Array(capacity), drag = new Float32Array(capacity); // base: baslangic boyu ve saydamligi
@@ -18,7 +18,8 @@ function particlePool(scene, capacity, additive) {
     vertexShader: `attribute vec4 color; attribute float size; varying vec4 vColor; uniform float uScale;
       void main(){ vColor = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(size * uScale / max(0.1, -mv.z), 420.0); }`,
     fragmentShader: `varying vec4 vColor;
-      void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = ${additive ? 'pow(max(0.0, 1.0 - d), 1.6)' : 'smoothstep(1.0, 0.25, d)'} * vColor.a; if (a < 0.004) discard;
+      void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; vec2 q = abs(gl_PointCoord - 0.5) * 2.0;
+        float a = ${star ? '(pow(max(0.0, 1.0 - d), 2.4) * 1.3 + max(0.0, 1.0 - q.y * 11.0) * pow(max(0.0, 1.0 - q.x), 2.0) + max(0.0, 1.0 - q.x * 11.0) * pow(max(0.0, 1.0 - q.y), 2.0) * 0.7)' : additive ? 'pow(max(0.0, 1.0 - d), 1.6)' : 'smoothstep(1.0, 0.25, d)'} * vColor.a; if (a < 0.004) discard;
         gl_FragColor = vec4(vColor.rgb${additive ? ' * a' : ''}, a); }`,
     transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive,
   });
@@ -52,6 +53,7 @@ function particlePool(scene, capacity, additive) {
 export function createFx(G, quality = 1) {
   const scene = G.scene, F = {};
   const fire = particlePool(scene, Math.round(2600 * quality), true), smoke = particlePool(scene, Math.round(1400 * quality), false);
+  const stars = particlePool(scene, 48, true, true); stars.mat.depthTest = false;
   const rnd = (a) => (Math.random() * 2 - 1) * a;
   const many = (n) => Math.max(1, Math.round(n * quality));
 
@@ -70,6 +72,47 @@ export function createFx(G, quality = 1) {
   F.dust = (x, y, z, size, water) => {
     const c = water ? [0.82, 0.9, 0.95] : [0.74, 0.63, 0.48];
     for (let i = 0; i < many(3); i++) smoke.emit(x + rnd(0.8), y + 0.2, z + rnd(0.8), rnd(2.5), 0.6 + Math.random() * 1.5, rnd(2.5), c[0], c[1], c[2], water ? 0.35 : 0.3, size * (0.8 + Math.random() * 0.8), 1 + Math.random(), -0.2, 1.4);
+  };
+
+  // yildiz parlamasi: namlu atesi, isabet, patlama cekirdegi
+  F.flash = (p, c, size, life = 0.08) => stars.emit(p.x, p.y, p.z, 0, 0, 0, c[0], c[1], c[2], 1, size, life);
+  // kor: yavasca yukselen, uzun omurlu kivilcimlar
+  F.embers = (p, count, c, spread) => { for (let i = 0; i < many(count); i++) fire.emit(p.x + rnd(spread), p.y + rnd(spread * 0.5), p.z + rnd(spread), rnd(1.5), 1 + Math.random() * 3, rnd(1.5), c[0], c[1], c[2], 0.9, 0.07 + Math.random() * 0.09, 1.2 + Math.random() * 1.6, -1.2, 0.6); };
+
+  // ----- sok kuresi: genisleyen, kenari parlayan kabuk -----
+  const spheres = [], sphereGeo = new THREE.IcosahedronGeometry(1, 3);
+  F.sphere = (p, radius, life, color = 0xffc890) => {
+    let s = spheres.find((q) => q.life <= 0);
+    if (!s) {
+      if (spheres.length >= 8) return;
+      const mat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color() }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+        vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform vec3 uColor; uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6) * uA; gl_FragColor = vec4(uColor * f * 1.6, f); }' });
+      s = { mesh: new THREE.Mesh(sphereGeo, mat), life: 0 }; s.mesh.frustumCulled = false; s.mesh.renderOrder = 7; scene.add(s.mesh); spheres.push(s);
+    }
+    s.mesh.material.uniforms.uColor.value.set(color); s.mesh.position.copy(p); s.radius = radius; s.life = s.max = life; s.mesh.visible = true;
+  };
+
+  // ----- enkaz: yuvarlanarak savrulan, yere carpip sonen parcalar -----
+  const DEB = Math.round(90 * quality), debGeo = new THREE.TetrahedronGeometry(1, 0), debMesh = new THREE.InstancedMesh(debGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), DEB);
+  debMesh.frustumCulled = false; debMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(debMesh);
+  const deb = [], dM = new THREE.Object3D(), dC = new THREE.Color(); let debAt = 0;
+  for (let i = 0; i < DEB; i++) { deb.push({ p: new V3(), v: new V3(), r: new V3(), s: 0, life: 0, max: 1, c: [1, 1, 1], hit: false }); dM.scale.setScalar(0); dM.updateMatrix(); debMesh.setMatrixAt(i, dM.matrix); debMesh.setColorAt(i, dC.setRGB(0, 0, 0)); }
+  F.debris = (p, count, speed, size, c = [0.25, 0.3, 0.32]) => {
+    for (let i = 0; i < many(count); i++) {
+      const d = deb[debAt]; debAt = (debAt + 1) % DEB;
+      d.p.copy(p); d.v.set(rnd(1), Math.random() * 1.1 + 0.25, rnd(1)).multiplyScalar(speed * (0.5 + Math.random())); d.r.set(rnd(9), rnd(9), rnd(9)); d.s = size * (0.5 + Math.random()); d.life = d.max = 1.1 + Math.random() * 0.9; d.c = c; d.hit = false;
+    }
+  };
+
+  // ----- yanik izi: patlamanin yerde biraktigi koyu leke -----
+  const scorchTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(0.55, 'rgba(10,6,3,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const scorches = [], scorchGeo = new THREE.CircleGeometry(1, 20), nTmp = new V3();
+  F.scorch = (p, r) => {
+    const T = G.terrain, gy = T.heightAt(p.x, p.z); if (p.y - gy > r * 0.9 || gy < 0.5) return;
+    let s = scorches.find((q) => q.life <= 0) || (scorches.length < 10 ? null : scorches.reduce((a, b) => (a.life < b.life ? a : b)));
+    if (!s) { s = { mesh: new THREE.Mesh(scorchGeo, new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), life: 0 }; s.mesh.renderOrder = 2; scene.add(s.mesh); scorches.push(s); }
+    s.mesh.position.set(p.x, gy + 0.06, p.z); s.mesh.quaternion.setFromUnitVectors(zAxis, T.normalAt(p.x, p.z, nTmp)); s.mesh.scale.setScalar(r * 1.25); s.life = s.max = 14; s.mesh.visible = true;
   };
 
   // ----- izli mermi: iki ucu olan ince serit -----
@@ -121,14 +164,30 @@ export function createFx(G, quality = 1) {
     F.glow(p, [1, 0.85, 0.6], r * 1.6, 0.18); F.glow(p, [1, 0.5, 0.2], r * 1.1, 0.3);
     F.sparks(p, e.sparks, [1, 0.72, 0.38], 9 + r * 2.2, 0.8);
     for (let i = 0; i < many(e.sparks * 0.5); i++) fire.emit(p.x + rnd(r * 0.3), p.y + rnd(r * 0.3), p.z + rnd(r * 0.3), rnd(r), rnd(r) + r * 0.4, rnd(r), 1, 0.55 + Math.random() * 0.25, 0.2, 0.9, r * (0.25 + Math.random() * 0.35), 0.35 + Math.random() * 0.3, -2, 2.5);
-    F.puff(p, e.smoke, r * 0.7, [0.22, 0.2, 0.19], 0.55, 2.4, r * 0.5);
+    F.puff(p, e.smoke, r * 0.6, [0.2, 0.18, 0.17], 0.36, 2.8, r * 0.45); // duman ince tutulur: dusmani ortmesin
+    F.flash(p, [1, 0.86, 0.6], r * 3.2, 0.12); F.sphere(p, r * 1.35, 0.32, 0xffb070); F.embers(p, e.sparks * 0.6, [1, 0.55, 0.2], r * 0.5);
+    F.debris(p, Math.round(e.sparks * 0.35), 7 + r * 1.3, 0.1 + r * 0.03); F.scorch(p, r);
+    if (G.suit && p.distanceTo(G.player.pos) < 260) G.suit.shock(p, Math.min(1.4, 0.25 + r * 0.09));
     F.ring(p, r * 1.5, 0.35, new V3(0, 1, 0), 0xffd9a0); F.light(p, 0xffb060, e.light, 0.3);
     G.rig.shake(e.shake * Math.max(0.15, 1 - p.distanceTo(G.player.pos) / 120)); G.audio.explode(sizeKey, p);
   };
 
   F.update = (dt) => {
     fire.mat.uniforms.uScale.value = smoke.mat.uniforms.uScale.value = G.renderer.domElement.height * 0.9 / Math.tan(G.camera.fov * Math.PI / 360);
-    fire.update(dt); smoke.update(dt);
+    fire.update(dt); smoke.update(dt); stars.mat.uniforms.uScale.value = fire.mat.uniforms.uScale.value; stars.update(dt);
+    for (const s of spheres) if (s.life > 0) { s.life -= dt; const k = 1 - Math.max(0, s.life) / s.max; s.mesh.scale.setScalar(s.radius * (0.2 + 0.8 * Math.pow(k, 0.45))); s.mesh.material.uniforms.uA.value = (1 - k) * (1 - k) * 1.4; if (s.life <= 0) s.mesh.visible = false; }
+    let debOn = false;
+    for (let i = 0; i < DEB; i++) {
+      const d = deb[i]; if (d.life <= 0) continue; debOn = true; d.life -= dt;
+      if (d.life <= 0) { dM.scale.setScalar(0); dM.position.copy(d.p); dM.updateMatrix(); debMesh.setMatrixAt(i, dM.matrix); continue; }
+      d.v.y -= 22 * dt; d.p.addScaledVector(d.v, dt);
+      const gy = G.terrain.heightAt(d.p.x, d.p.z); if (d.p.y < gy + 0.05) { d.p.y = gy + 0.05; if (!d.hit) { d.hit = true; d.v.y = Math.abs(d.v.y) * 0.3; d.v.x *= 0.5; d.v.z *= 0.5; } else d.v.set(0, 0, 0); }
+      const k = d.life / d.max, hot = Math.max(0, k - 0.45) * 3;
+      dM.position.copy(d.p); dM.rotation.set(d.r.x * d.life, d.r.y * d.life, d.r.z * d.life); dM.scale.setScalar(d.s * Math.min(1, k * 4)); dM.updateMatrix(); debMesh.setMatrixAt(i, dM.matrix);
+      debMesh.setColorAt(i, dC.setRGB(d.c[0] + hot * 2.2, d.c[1] + hot * 0.9, d.c[2] + hot * 0.25));
+    }
+    if (debOn) { debMesh.instanceMatrix.needsUpdate = true; debMesh.instanceColor.needsUpdate = true; }
+    for (const s of scorches) if (s.life > 0) { s.life -= dt; s.mesh.material.opacity = Math.min(1, s.life / 4); if (s.life <= 0) s.mesh.visible = false; }
     for (const t of tracers) if (t.life > 0) { t.life -= dt; t.mesh.material.opacity = Math.max(0, t.life / t.max); if (t.life <= 0) t.mesh.visible = false; }
     for (const r of rings) if (r.life > 0) {
       r.life -= dt; const k = 1 - Math.max(0, r.life) / r.max;

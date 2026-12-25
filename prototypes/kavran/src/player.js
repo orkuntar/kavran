@@ -262,7 +262,7 @@ export function createPlayer(G) {
   P.step = (h) => {
     P.stateTime += h; P.stuntCool -= h; if (P.chainT > 0) { P.chainT -= h; if (P.chainT <= 0) P.chain = 0; }
     if (!P.flying()) { P.stunt = null; P.braking = false; P.sling = 0; }
-    P.kickCool -= h; if (P.surgeT > 0) P.surgeT -= h; else P.surge = Math.max(0, P.surge - h * 9);
+    P.kickCool -= h; if (P.surgeT > 0) P.surgeT -= h; else P.surge = Math.max(0, P.surge - h * tune.surgeFade);
     P.meleeT -= h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
     if (P.state === 'dead') { P.deadT -= h; if (P.deadT <= 0) respawn(); return; }
     P.agl = P.pos.y - T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z);

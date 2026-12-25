@@ -62,7 +62,7 @@ export function createWeapons(G) {
     const P = G.player;
     aimRay(W.spread * (P.aiming ? 0.35 : 1) + (P.state === 'hover' ? 0.004 : 0));
     const hit = trace(tune.rifleRange);
-    G.armor.muzzle(muzzle); G.fx.tracer(muzzle, hitPoint); G.fx.light(muzzle, 0x9fd8ff, 10, 0.06);
+    G.armor.muzzle(muzzle); G.fx.tracer(muzzle, hitPoint); G.fx.light(muzzle, 0x9fd8ff, 10, 0.06); G.fx.flash(muzzle, [0.65, 0.88, 1], 0.9, 0.05);
     if (hit.enemy) {
       const fall = clamp(1 - (hit.dist - tune.rifleFalloffStart) / (tune.rifleFalloffEnd - tune.rifleFalloffStart), 0, 1);
       G.enemies.damage(hit.enemy, tune.rifleDamage * mult() * (tune.rifleFalloffMin + (1 - tune.rifleFalloffMin) * fall), hitPoint, aim, hit.crit);
@@ -79,7 +79,7 @@ export function createWeapons(G) {
   function impact(p, c, size) {
     G.fx.sparks(p, Math.round(5 * size), c, 6 + size * 3, 0.35); G.fx.puff(p, 1, 0.5 * size, [0.7, 0.62, 0.5], 0.3, 0.8);
     if (p.y - T.heightAt(p.x, p.z) < 1.5) G.fx.ring(p2.copy(p).addScaledVector(T.normalAt(p.x, p.z, nrm), 0.15), 0.9 * size, 0.22, nrm.clone(), 0xffe2b0);
-    G.fx.glow(p, c, 0.5 * size, 0.08);
+    G.fx.glow(p, c, 0.5 * size, 0.08); G.fx.flash(p, c, 0.9 * size, 0.06);
   }
   function casing() { G.rig.right(side); G.fx.sparks(p2.copy(muzzle).addScaledVector(side, 0.12).addScaledVector(aim, -0.45), 1, [1, 0.78, 0.3], 3.5, 0.5, 16); }
   // sacma: yakin mesafede genis yelpaze
@@ -91,7 +91,7 @@ export function createWeapons(G) {
       if (hit.enemy) G.enemies.damage(hit.enemy, tune.shotgunDamage * mult() * clamp(1.5 - hit.dist / tune.shotgunRange * 1.1, 0.4, 1.2), hitPoint, aim, hit.crit);
       else if (hit.dist < tune.shotgunRange && shown++ < 4) impact(hitPoint, [1, 0.8, 0.5], 0.8);
     }
-    G.rig.forward(aim); casing(); G.fx.puff(muzzle, 3, 0.45, [0.75, 0.72, 0.68], 0.3, 0.6, 0.5); G.fx.light(muzzle, 0xffc890, 26, 0.09);
+    G.rig.forward(aim); casing(); G.fx.puff(muzzle, 3, 0.45, [0.75, 0.72, 0.68], 0.3, 0.6, 0.5); G.fx.light(muzzle, 0xffc890, 26, 0.09); G.fx.flash(muzzle, [1, 0.8, 0.5], 2.4, 0.07);
     G.fx.sparks(p2.copy(muzzle).addScaledVector(aim, 0.4), 10, [1, 0.8, 0.45], 22, 0.14, 0);
     W.ammo.shotgun--; W.cooldown = 1 / tune.shotgunRate; G.rig.kick(0.034, (Math.random() * 2 - 1) * 0.012); G.rig.shake(0.3);
     P.firing = 0.5; P.recoil = 2.4; P.flash = 0.08; G.audio.shot('shotgun');
@@ -116,7 +116,7 @@ export function createWeapons(G) {
     const len = Math.min(dist, 240);
     for (let d = 2; d < len; d += 3.2) { const a = d * 0.55; p2.copy(muzzle).addScaledVector(aim, d).addScaledVector(side, Math.cos(a) * 0.5).addScaledVector(p3, Math.sin(a) * 0.5); G.fx.glow(p2, [0.75, 0.6, 1], 0.32, 0.35 + d / len * 0.35); }
     G.fx.ring(p2.copy(muzzle).addScaledVector(aim, 0.8), 1.6, 0.25, aim.clone(), 0xd9b8ff); G.fx.ring(p2.copy(muzzle).addScaledVector(aim, 2.2), 2.6, 0.32, aim.clone(), 0x9a7cff);
-    G.fx.light(muzzle, 0xb48cff, 60, 0.2); if (G.suit) G.suit.shock(muzzle, 0.7);
+    G.fx.light(muzzle, 0xb48cff, 60, 0.2); if (G.suit) G.suit.shock(muzzle, 0.7); G.fx.flash(muzzle, [0.75, 0.6, 1], 5, 0.16); G.fx.sphere(muzzle, 2.6, 0.22, 0xb48cff); G.fx.flash(hitPoint, [0.8, 0.65, 1], 4, 0.14);
     if (wall) { G.fx.explode(hitPoint, 'S'); impact(hitPoint, [0.85, 0.7, 1], 2.2); G.enemies.area(hitPoint, 4, tune.railDamage * 0.3, null, 0); }
     if (n > 1) G.hud.toast(`${TEXT.pierce} ×${n}`, 'gold');
     W.ammo.rail--; W.cooldown = 0.5; W.charge = 0; G.rig.kick(0.05, (Math.random() * 2 - 1) * 0.01); G.rig.shake(0.55);
@@ -155,7 +155,7 @@ export function createWeapons(G) {
     const d = hitPoint.distanceTo(muzzle), t = d / tune.bombSpeed;
     s.vel.copy(hitPoint).sub(muzzle).divideScalar(Math.max(0.05, t)); s.vel.y += 0.5 * tune.bombGravity * t; s.life = 4;
     W.ammo.bomb--; W.cooldown = 1 / tune.bombRate; G.rig.kick(0.02); P.firing = 0.5; P.recoil = 2; P.flash = 0.09;
-    G.fx.light(muzzle, 0xffb060, 18, 0.1); G.fx.puff(muzzle, 3, 0.5, [0.6, 0.58, 0.55], 0.35); G.audio.shot('bomb'); G.rig.shake(0.12);
+    G.fx.light(muzzle, 0xffb060, 18, 0.1); G.fx.puff(muzzle, 3, 0.5, [0.6, 0.58, 0.55], 0.35); G.fx.flash(muzzle, [1, 0.7, 0.35], 2, 0.08); G.audio.shot('bomb'); G.rig.shake(0.12);
   }
   function startReload() {
     const mag = W.mag(W.current);

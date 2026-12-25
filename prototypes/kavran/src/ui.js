@@ -12,7 +12,7 @@ export function createUi(G) {
 
   // ----- metinler -----
   $('mTitle').textContent = TEXT.title; $('mSub').textContent = TEXT.sub; $('bPlay').textContent = TEXT.play; $('bSettings').textContent = TEXT.settings;
-  $('controls').innerHTML = TEXT.controls.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join('');
+  $('controls').innerHTML = document.body.classList.contains('touch') ? `<dd style="grid-column:1/3">${TEXT.touch.hint}</dd>` : TEXT.controls.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join('');
   $('sTitle').textContent = TEXT.settings; $('bBack').textContent = TEXT.back;
   $('pTitle').textContent = TEXT.paused; $('bResume').textContent = TEXT.resume; $('bPauseSettings').textContent = TEXT.settings; $('bMenu').textContent = TEXT.toMenu;
   $('eTitle').textContent = TEXT.win; $('bAgain').textContent = TEXT.again; $('bEndMenu').textContent = TEXT.toMenu;
@@ -37,7 +37,7 @@ export function createUi(G) {
   U.toMenu = () => { G.mode = 'menu'; G.round.phase = 'menu'; G.hud.show(false); G.enemies.clear(); show('menu'); document.exitPointerLock?.(); };
   U.play = () => {
     G.audio.init(); G.audio.ui(); show(null); G.hud.show(true); G.mode = 'play'; G.round.start();
-    if (!G.scripted) G.renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+    if (G.touch) G.touch.enter(); else if (!G.scripted) G.renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
   };
   U.togglePause = (forcePause) => {
     if (G.mode === 'play') { G.mode = 'pause'; show('pause'); document.exitPointerLock?.(); }

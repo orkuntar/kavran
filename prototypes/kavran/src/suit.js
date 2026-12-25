@@ -121,7 +121,7 @@ export function createSuit(G) {
     }
     // gecisler: boost patlamasi, kalkis ve inis tozu
     if (st !== lastState) {
-      if (st === 'boost') { S.shock(center, 0.9); G.fx.ring(center.clone(), 4, 0.3, P.dir.clone(), 0xbfe8ff); G.fx.sparks(center, 16, [0.6, 0.9, 1], 16, 0.4, 0); G.fx.light(center, 0x9fdcff, 30, 0.2); G.rig.shake(0.18); }
+      if (st === 'boost') { S.shock(center, 0.9); G.fx.sphere(center, 4.5, 0.3, 0x9fdcff); G.fx.flash(center, [0.6, 0.85, 1], 5, 0.1); G.fx.ring(center.clone(), 4, 0.3, P.dir.clone(), 0xbfe8ff); G.fx.sparks(center, 16, [0.6, 0.9, 1], 16, 0.4, 0); G.fx.light(center, 0x9fdcff, 30, 0.2); G.rig.shake(0.18); }
       if (st === 'cruise' && (lastState === 'ground' || lastState === 'hover')) G.fx.ring(center.clone(), 3.2, 0.3, P.dir.clone(), 0xbfe8ff);
       if (st === 'hover' && lastState === 'ground') for (let k = 0; k < 8; k++) G.fx.dust(P.pos.x + Math.cos(k * 0.785) * 1.2, P.pos.y, P.pos.z + Math.sin(k * 0.785) * 1.2, 1.4, false);
       lastState = st;
@@ -162,7 +162,7 @@ export function createSuit(G) {
       }
     }
     if (airDodge) for (let i = 0; i < 2; i++) { A.wingTip(i, a); G.fx.puff(a, 1, 0.3, [0.92, 0.96, 1], 0.16, 0.05, 0.15); A.thrusterPos(i, a); G.fx.trail(a, b.set(0, -6, 0), [0.5, 0.8, 1], 0.3, 0.25); }
-    if (P.sonicBoom) { P.sonicBoom = false; S.shock(center, 2.2); G.fx.ring(center.clone(), 26, 0.55, P.dir.clone(), 0xffffff); G.fx.ring(center.clone(), 14, 0.4, P.dir.clone(), 0xbfe8ff); G.fx.puff(center, 10, 2.2, [0.95, 0.97, 1], 0.4, 0.2, 3); }
+    if (P.sonicBoom) { P.sonicBoom = false; S.shock(center, 2.2); G.fx.sphere(center, 16, 0.5, 0xffffff); G.fx.flash(center, [1, 1, 1], 9, 0.14); G.fx.ring(center.clone(), 26, 0.55, P.dir.clone(), 0xffffff); G.fx.ring(center.clone(), 14, 0.4, P.dir.clone(), 0xbfe8ff); G.fx.puff(center, 10, 2.2, [0.95, 0.97, 1], 0.4, 0.2, 3); }
     if (P.stuntDone) { S.shock(center, P.stuntDone === 'sling' ? 1 : 0.6); G.fx.ring(center.clone(), 4, 0.35, P.dir.clone(), 0xbfe8ff); G.fx.sparks(center, 12, [0.6, 0.9, 1], 14, 0.4, 0); P.stuntDone = null; }
     // sok dalgalarini ekrana tasi
     waves.forEach((w, i) => {

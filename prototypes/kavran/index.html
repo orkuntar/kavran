@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Kavran</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
@@ -16,12 +16,12 @@
   <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hitmark"></div>
   <div id="arc"><svg viewBox="0 0 120 120"><path id="arcBack" d="M 30 100 A 50 50 0 0 1 30 20"/><path id="arcFill" d="M 30 100 A 50 50 0 0 1 30 20"/></svg></div>
-  <div id="flight"><div id="state"></div><div id="speed"></div></div>
+  <div id="flight"><div id="state"></div><div id="speedBig"><b id="kmh">0</b><small>km/sa</small><em id="alt"></em></div><div id="surge"><span id="surgeLabel"></span><div class="bar"><span id="surgeFill"></span></div></div><div id="speed"></div></div>
   <div id="vitals"><div class="bar shield"><span id="shieldFill"></span></div><div class="bar armor"><span id="armorFill"></span></div></div>
-  <div id="weapon"><div id="wName"></div><div id="wAmmo"></div><div id="wAlt"></div><div id="wMissile"><span id="missileFill"></span><em id="missileText"></em></div></div>
+  <div id="weapon"><div id="wName"></div><div id="wAmmo"></div><div id="wAlt"></div><div id="wSlots"></div><div id="wMissile"><span id="missileFill"></span><em id="missileText"></em></div></div>
   <div id="prompt" class="hidden"><div id="promptText"></div><div class="bar"><span id="promptFill"></span></div></div>
-  <div id="toast"></div>
-  <div id="warn"></div>
+  <div id="stack"><div id="warn"></div><div id="zone"></div><div id="race"></div><div id="perk"></div><div id="feed"></div></div>
+  <div id="foes"></div>
   <div id="combo"></div>
   <div id="damage"></div>
   <div id="speedlines"></div>

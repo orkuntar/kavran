@@ -26,7 +26,7 @@ export function createAtlas(G) {
   }
   // pusula
   const strip = document.createElement('div'); strip.id = 'compass';
-  strip.style.cssText = 'position:absolute;left:50%;top:6px;width:460px;height:26px;transform:translateX(-50%);overflow:hidden;font:600 12px system-ui;color:#e8f4fa;text-shadow:0 1px 3px #000;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)';
+  strip.style.cssText = 'position:absolute;left:50%;top:8px;width:460px;height:26px;transform:translateX(-50%);overflow:hidden;font:600 12px system-ui;color:#e8f4fa;text-shadow:0 1px 3px #000;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)';
   hud.appendChild(strip);
   const dirs = ['K', '·', 'KD', '·', 'D', '·', 'GD', '·', 'G', '·', 'GB', '·', 'B', '·', 'KB', '·'].map((t, i) => { const d = document.createElement('span'); d.textContent = t; d.style.cssText = `position:absolute;top:4px;transform:translateX(-50%);opacity:${t === '·' ? 0.5 : 1}`; strip.appendChild(d); return { el: d, b: i * Math.PI / 8 }; });
   const tick = document.createElement('i'); tick.style.cssText = 'position:absolute;left:50%;top:0;width:1px;height:5px;background:#fff'; strip.appendChild(tick);

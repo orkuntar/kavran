@@ -23,6 +23,8 @@ After play: "AAA kalitesinde grafik kalitesi istiyorum gerekirse blenderda model
 
 After play: "oyun güzel hava süzülürken q ve e dodge animasoynlarını ekle, mapi doldur çok boş gözüküyor"
 After play: "hepsini tek tek detaylıca yap, uçuşu daha da eğlenceli ve hızlanabilir hale getir, silah çeşitliliği , boots, silah ateşlemeleri falan onlara gir sonra maine atıp pages'i güncelle"
+After play: "oyun içi Hudları geliştir üst üste bişi binmesin, akım çok hızlı bitiyor, düşmanlar gözükmüyor kargaşada. VFX geliştirmeleri arttır ve güzelleştir"
+After play: "ayrıca mobilden girilmişse de mobil kontrol mekanizmalarını da ekle"
 
 ## Kaçın
 
@@ -83,13 +85,17 @@ After play: "hepsini tek tek detaylıca yap, uçuşu daha da eğlenceli ve hızl
 - [x] Yaşayan dünya: devriyeler, konvoy, ele geçirilen 3 karakol (yeni doğma noktası), gayzer, aşağı akım, gaz cebi, gezen şimşek, yıkılan sütunlar, turda 3 yan hedef
 - [x] Yeni Bekçiler: Arı (dalıp patlar), Taşıyıcı (konvoy)
 - [x] Gün döngüsü (gündüz, akşam, gece), fotoğraf modu (P), kare hızı düşünce çözünürlüğü kendiliğinden düşürme, uzak bitkileri gizleme
+- [x] Gösterge düzeni: üstte pusula ve hedef, tek mesaj sütunu (uyarı, bölge, duyuru, bildirimler alt alta), sol üstte yan hedefler, hız ve AKIM göstergesi, silah yuvaları; işaret etiketleri birbirine ve panellere binmez
+- [x] AKIM 18 sn tutulur, yavaş söner, havada öldürdükçe beslenir; halka zinciri 13 sn
+- [x] Düşman görünürlüğü: kırmızı kenar parlaması, baş üstü ok ve can çizgisi, ekran dışındaki saldırganlar için yön okları, daha ince patlama dumanı
+- [x] Efektler: yıldız parlaması (namlu, isabet, patlama), şok küresi, savrulan enkaz, kor, yerde yanık izi, patlamada görüntü bükülmesi
+- [x] Dokunmatik kontrol (telefonda kendiliğinden): sol hareket çubuğu, sağda sürükleyerek bakış, ATEŞ, BOOST, DAL, SEYİR, dodge, FÜZE, SİLAH, takla, harita, duraklat; ilk açılış düşük kalite
 
 ## Kapsam dışı
 
 - Çok oyunculu kip: sunucu gerektirir
 - Ekipman geliştirme ve turlar arası ilerleme: özellik olarak eklenir
 - Boss karşılaşması: özellik olarak eklenir
-- Mobil ve dokunmatik kontrol: özellik olarak eklenir
 
 ## Çekirdek döngü
 

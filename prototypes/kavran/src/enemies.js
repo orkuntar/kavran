@@ -13,6 +13,10 @@ export function createEnemies(G, assets) {
   const scene = G.scene, T = G.terrain;
   const tmp = new V3(), tmp2 = new V3(), toP = new V3(), pc = new V3();
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x8f8878, roughness: 0.7, metalness: 0.3 }), darkMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.6, metalness: 0.7 });
+  // kenar parlamasi: Bekciler toz, duman ve kaya onunde kirmizi bir hatla secilir
+  const rimU = { value: tune.foeRim };
+  const rim = (mat, k = 1) => { mat.onBeforeCompile = (s) => { s.uniforms.uRim = rimU; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(1.0, 0.24, 0.1) * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.0) * uRim * ${k.toFixed(2)};`); }; return mat; };
+  rim(trimMat, 0.8); rim(darkMat);
   const barGeo = new THREE.PlaneGeometry(1, 1), orbGeo = new THREE.IcosahedronGeometry(0.35, 1), orbMat = new THREE.MeshBasicMaterial({ color: 0x8fdcff, toneMapped: false });
   const shieldGeo = new THREE.CylinderGeometry(2.3, 2.3, 3.2, 20, 1, true, -0.9, 1.8);
   const shieldMat = new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
@@ -30,7 +34,7 @@ export function createEnemies(G, assets) {
   }
   function build(type, elite) {
     const def = ENEMIES[type], src = assets.models[def.kin || type], g = new THREE.Group();
-    const body = new THREE.MeshStandardMaterial({ color: elite ? 0x5a2f2a : def.tint ?? 0x2c454a, roughness: 0.55, metalness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0 });
+    const body = new THREE.MeshStandardMaterial({ color: elite ? 0x5a2f2a : def.tint ?? 0x2c454a, roughness: 0.55, metalness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0 }); rim(body, elite ? 1.5 : 1);
     const glow = new THREE.MeshBasicMaterial({ color: 0xffb454, toneMapped: false });
     if (def.still) {
       const core = buildNest(def, g, body, glow), bar = new THREE.Group(); bar.position.y = def.height + 2.4; bar.visible = false;
@@ -117,12 +121,12 @@ export function createEnemies(G, assets) {
   function kill(e) { // once devrilir, kisa sure sonra patlar
     if (e.elite || e.def.still) G.hitStop = tune.hitStop * 1.5;
     e.dead = true; E.kills++; e.attacking = false; G.round.onKill(e);
-    G.fx.sparks(e.center, 12, [1, 0.7, 0.35], 12, 0.5);
+    G.fx.sparks(e.center, 12, [1, 0.7, 0.35], 12, 0.5); G.fx.flash(e.center, [1, 0.6, 0.35], e.def.height * 2.2, 0.1); G.fx.sphere(e.center, e.def.height * 1.6, 0.28, e.elite ? 0xffd060 : 0xff7a4a);
     if (e.view.actions.Death) { const a = e.view.actions.Death; a.reset().setEffectiveWeight(1).play(); if (e.view.current && e.view.current !== a) e.view.current.crossFadeTo(a, 0.08, false); e.view.current = a; }
     e.dying = e.def.still ? 0.25 : 0.55; e.view.bar.visible = false; E.dying.push(e);
   }
   function burst(e) {
-    G.fx.explode(e.center, e.def.boom); scene.remove(e.view.g);
+    G.fx.explode(e.center, e.def.boom); G.fx.debris(e.center, e.elite ? 16 : 9, 10, 0.16 + e.def.height * 0.05, e.elite ? [0.4, 0.2, 0.17] : [0.2, 0.3, 0.32]); scene.remove(e.view.g);
     const orb = { mesh: new THREE.Mesh(orbGeo, orbMat), pos: e.center.clone(), amount: e.def.drop, t: 0 }; orb.mesh.position.copy(orb.pos); scene.add(orb.mesh); E.orbs.push(orb);
   }
 
@@ -294,6 +298,7 @@ export function createEnemies(G, assets) {
   // her karede: animasyon, parlama, can cubugu
   E.update = (dt) => {
     for (const e of E.dying) { e.view.mixer?.update(dt); e.view.body.emissiveIntensity = 1.2; }
+    rimU.value = tune.foeRim * (1 + Math.sin(G.time * 5) * 0.15);
     for (const e of E.list) {
       const v = e.view; v.mixer?.update(dt);
       if (v.core) { v.core.scale.setScalar(1.3 + Math.sin(G.time * 3) * 0.12 + e.tele * 0.5); v.core.rotation.y += dt; }

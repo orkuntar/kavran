@@ -14,7 +14,7 @@ export const TUNE = {
   boostSpeed: t(78, 40, 110, 1), boostCost: t(13, 4, 30, 1), boostUnlock: t(25, 5, 60, 5), boostAccel: t(2.8, 1, 6, 0.1),
   // hiz kademeleri: atesleme itisi, art yakici, akim birikimi, ses duvari, ruzgar tuneli
   boostKick: t(18, 0, 40, 1), kickCost: t(6, 0, 20, 1), kickCooldown: t(1.6, 0.3, 5, 0.1), overSpeed: t(128, 80, 180, 2), overRamp: t(2.6, 0.8, 6, 0.1), overCost: t(0.9, 0, 3, 0.1),
-  surgeStep: t(9, 0, 25, 1), surgeMax: t(48, 0, 90, 2), surgeTime: t(7, 2, 15, 0.5), sonicSpeed: t(104, 70, 150, 2), jetSpeed: t(165, 100, 240, 5), speedCap: t(190, 120, 260, 5),
+  surgeStep: t(9, 0, 25, 1), surgeMax: t(48, 0, 90, 2), surgeTime: t(18, 2, 40, 1), surgeFade: t(2, 0.5, 12, 0.5), foeRim: t(1.5, 0, 4, 0.1), surgeKill: t(4, 0, 15, 1), sonicSpeed: t(104, 70, 150, 2), jetSpeed: t(165, 100, 240, 5), speedCap: t(190, 120, 260, 5),
   diveSpeed: t(112, 50, 160, 1), diveGain: t(9, 0, 25, 1), divePitch: t(-20, -60, -5, 1), diveTurn: t(75, 30, 160, 5),
   glideSink: t(7, 2, 15, 0.5), glideSpeed: t(14, 6, 30, 1), stunTime: t(0.35, 0, 1, 0.05), crashDamage: t(18, 0, 60, 2),
   windRise: t(20, 5, 40, 1), windGain: t(25, 0, 60, 5),
@@ -47,7 +47,7 @@ export const TUNE = {
   waveEvery: t(18, 6, 40, 1), guardWake: t(420, 150, 800, 10), roamEvery: t(26, 8, 60, 2),
   // ---- ucus ekleri ----
   ringRadius: t(7, 4, 14, 0.5), ringGap: t(150, 80, 300, 10), ringHeight: t(42, 15, 90, 1), ringRespawn: t(25, 5, 90, 5), ringPressure: t(22, 0, 60, 2),
-  ringSpeed: t(14, 0, 40, 2), comboTime: t(7, 2, 15, 0.5), comboPressure: t(3, 0, 10, 1),
+  ringSpeed: t(14, 0, 40, 2), comboTime: t(13, 2, 25, 0.5), comboPressure: t(3, 0, 10, 1),
   skimHeight: t(10, 4, 25, 1), skimMinSpeed: t(30, 10, 60, 2), skimGain: t(9, 0, 30, 1),
   slamMinSpeed: t(55, 30, 90, 5), slamRadius: t(16, 6, 30, 1), slamDamage: t(140, 20, 400, 10),
   shardCount: t(12, 0, 24, 1), shardPickup: t(5, 2, 12, 0.5), flockCount: t(7, 0, 16, 1),
@@ -174,6 +174,9 @@ export const TEXT = {
   objDefend: 'Kapıyı savun', objLaunch: 'Kapıda kalkışı başlat',
   extract: 'Çekirdeği sök', gateStart: 'Çıkış savunmasını başlat', gateLaunch: 'Kalkış', needCore: 'Kapı ilk çekirdekle açılır',
   coreTaken: 'ÇEKİRDEK SÖKÜLDÜ · Bekçi baskısı arttı', gateOpen: 'ÇIKIŞ KAPISI AÇILDI', outside: 'Kapıya geri dön',
+  touch: { fire: 'ATEŞ', jump: 'BOOST', dive: 'DAL', cruise: 'SEYİR', missile: 'FÜZE', swap: 'SİLAH', loop: 'TAKLA', flip: 'DÖNÜŞ', map: 'HARİTA', rotate: 'Telefonu yan çevir',
+    hint: 'Sol başparmak: hareket · Sağ taraf: sürükleyerek bak · SEYİR ile uçuşa geç, BOOST ile hızlan' },
+  over: 'ART YAKICI', jetOn: 'RÜZGÂR TÜNELİ',
   boostLocked: 'Boost kilitli', ceiling: 'YÜKSEK HAVA AKIMI', storm: 'KUM FIRTINASI · geri dön', noFire: 'Bu hızda yalnızca füze', noTarget: 'Hedef yok',
   crash: 'ÇARPMA', reloading: 'ŞARJÖR', ready: 'HAZIR', perfect: 'TAM ZAMANINDA',
   sonic: 'SES DUVARI AŞILDI', pillar: 'SÜTUN ÇÖKTÜ', tower: 'KEŞİF KULESİ AÇILDI · çevre haritaya işlendi', towerName: 'Keşif kulesi', jet: 'RÜZGÂR TÜNELİ', jetDone: 'TÜNEL SÜRÜŞÜ', ribs: 'KABURGA GEÇİDİ',

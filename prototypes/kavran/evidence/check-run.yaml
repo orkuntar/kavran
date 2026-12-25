@@ -62,3 +62,8 @@ iteration_6:   # hiz kademeleri, 3 yeni silah, bolgeler, adalar, yapilar, kesif,
   fixed: [modelden gelen isiklar goruntuyu beyaza boguyordu, gezegen siyah ciziliyordu, kar platoyu kapliyordu, karakollar yer bulamiyordu, bitkiler kare kare bolundu ve uzakta gizleniyor]
   looked: yuksekten orman ve kule, bulut ustu, selale, kaburga gecidi, gece, aksam, harita, fotograf modu, figurler sahnesi, dusuk kalite, bitis ekrani
   not_assessed: [gercek fare ve klavye, gercek ekran kartinda kare hizi, tuz duzlugu ve kizil kayalik yakindan, tas kopru ve cark yakindan, konvoyun yolu sonuna kadar, simsek hucresi hasari, yan hedeflerin on dordu, sesler, bastan sona oynanan tam tur]
+iteration_7:   # gosterge duzeni, akim suresi, dusman gorunurlugu, yeni efektler, dokunmatik kontrol; elle denetlendi
+  boots: pass
+  measured: {akim_suresi_sn: 18, dokunmatik: {cubuk_ileri: true, bakis: true, ates_mermi: 3, seyir: cruise}}
+  looked: yerde dovus (bildirim sutunu, dusman oklari, tehdit oku, silah yuvalari), ucusta boost ve patlama, 812x375 dokunmatik menu ve oyun
+  not_assessed: [gercek telefon (parmakla oynanis, tam ekran, yatay kilit, kare hizi), gercek fare ve klavye, dar ekranda ust seridin sigmasi, yanik izi ve enkazin yakindan gorunusu, harita ekrani dokunmatikte isaret koyma]

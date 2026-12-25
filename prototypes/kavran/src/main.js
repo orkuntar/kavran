@@ -14,6 +14,7 @@ import { createScenery } from './scenery.js';
 import { createFx } from './fx.js';
 import { createAudio } from './audio.js';
 import { createInput } from './input.js';
+import { createTouch, isTouch } from './touch.js';
 import { createCameraRig } from './camera.js';
 import { createPlayer } from './player.js';
 import { createArmor } from './armor.js';
@@ -37,6 +38,8 @@ const FIGURES = query.get('scene') === 'figures';
 const settings = { ...SETTINGS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('kavran2.settings') || '{}')); } catch (e) { /* bozuk kayit: varsayilanlar kullanilir */ }
 if (!TIERS[settings.tier]) settings.tier = SETTINGS.tier;
+const TOUCH = isTouch();
+if (TOUCH && !localStorage.getItem('kavran2.settings')) settings.tier = 'dusuk'; // telefonda ilk acilis: dusuk kalite; ayarlardan yukseltilebilir
 
 const G = { settings, mode: 'loading', time: 0, scripted: false, tune, TUNE };
 const canvas = document.getElementById('view');
@@ -75,6 +78,7 @@ async function boot() {
   G.world = createWorld(G);
   G.frontier = createFrontier(G, tier().shadow > 0);
   G.atlas = createAtlas(G);
+  if (TOUCH) G.touch = createTouch(G);
   G.ui = createUi(G);
   loadFill.style.width = '100%';
 
@@ -107,6 +111,7 @@ async function boot() {
   }
   function draw(dt) {
     const P = G.player;
+    if (G.touch) G.touch.update();
     if (G.mode === 'play') G.atlas.update(dt);
     // fotograf modu: oyun durur, kamera serbest ucar
     if ((G.mode === 'play' || G.photo) && G.input.take('photo')) { G.photo = !G.photo; G.hud.show(!G.photo); if (G.photo) { photoPos.copy(camera.position); photoYaw = G.rig.yaw; photoPitch = G.rig.pitch; G.hud.toast(TEXT.photo, ''); photoTip.style.display = ''; } else photoTip.style.display = 'none'; }

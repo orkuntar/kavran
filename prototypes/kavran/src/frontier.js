@@ -31,11 +31,9 @@ export function createFrontier(G, shadows) {
   // ---------- gosterge parcalari ----------
   const hudEl = document.getElementById('hud');
   const mk = (id, css) => { const d = document.createElement('div'); d.id = id; d.style.cssText = css; hudEl.appendChild(d); return d; };
-  const zoneEl = mk('zone', 'position:absolute;left:50%;top:15%;transform:translateX(-50%);font:300 30px system-ui;letter-spacing:.5em;color:#fff;text-shadow:0 2px 14px #000;opacity:0;transition:opacity .8s;white-space:nowrap;pointer-events:none');
-  const loreEl = mk('lore', 'position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:640px;font:italic 400 17px Georgia,serif;color:#dff3ff;text-align:center;text-shadow:0 1px 8px #000;opacity:0;transition:opacity .6s;pointer-events:none');
-  const questEl = mk('quests', 'position:absolute;left:22px;top:118px;font:500 12px system-ui;color:#cfe3ee;text-shadow:0 1px 4px #000;line-height:1.75;pointer-events:none');
-  let zoneT = 0, loreT = 0;
-  G.hud.zone = (name) => { zoneEl.textContent = name; zoneEl.style.opacity = 1; zoneT = 3.2; };
+  const loreEl = mk('lore', 'position:absolute;left:50%;bottom:132px;transform:translateX(-50%);width:min(600px,60vw);font:italic 400 16px Georgia,serif;color:#dff3ff;text-align:center;text-shadow:0 1px 8px #000;opacity:0;transition:opacity .6s;pointer-events:none');
+  const questEl = mk('quests', 'position:absolute;left:22px;top:20px;max-width:250px;padding:9px 13px;background:rgba(8,12,16,.42);border-left:2px solid rgba(143,220,255,.6);font:500 12px system-ui;color:#cfe3ee;text-shadow:0 1px 4px #000;line-height:1.7;pointer-events:none');
+  let loreT = 0;
   G.hud.lore = (text) => { loreEl.textContent = text; loreEl.style.opacity = 1; loreT = 7; };
   const marks = { tower: [], outpost: [], log: [] };
   for (let i = 0; i < 3; i++) { for (const k of ['tower', 'outpost', 'log']) { const d = G.hud.marker(k === 'outpost' ? 'nest' : k === 'tower' ? 'core' : ''); d.style.display = 'none'; marks[k].push(d); } }
@@ -283,7 +281,7 @@ export function createFrontier(G, shadows) {
   // ---------- kare guncellemesi ----------
   F.update = (dt, time) => {
     const P = G.player;
-    zoneT -= dt; if (zoneT <= 0) zoneEl.style.opacity = 0; loreT -= dt; if (loreT <= 0) loreEl.style.opacity = 0;
+    loreT -= dt; if (loreT <= 0) loreEl.style.opacity = 0;
     for (const l of F.logs) if (!l.got) { l.mesh.rotation.y += dt * 1.6; l.mesh.position.y = l.pos.y + Math.sin(time * 2 + l.pos.x) * 0.25; }
     for (const j of F.jets) for (let i = 0; i < j.rings.length; i++) { const s = 1 + Math.sin(time * 3 - i * 0.9) * 0.08; j.rings[i].scale.set(s, s, 1); }
     for (const g of F.geysers) { g.jet.visible = g.on; if (g.on) g.jet.scale.set(1 + Math.sin(time * 30) * 0.12, 0.85 + Math.sin(time * 9) * 0.1, 1 + Math.cos(time * 27) * 0.12); }
