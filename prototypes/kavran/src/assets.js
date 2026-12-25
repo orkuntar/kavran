@@ -23,6 +23,8 @@ export function loadAssets(onProgress) {
   }
   for (const name of MODELS) {
     jobs.push(gltfLoader.loadAsync(`assets/models/${name}.glb`).then((gltf) => {
+      // modelle gelen isiklar ve kameralar atilir: her kopya sahneye yonlu isik ekleyip goruntuyu beyaza boguyordu
+      const extra = []; gltf.scene.traverse((o) => { if (o.isLight || o.isCamera) extra.push(o); }); for (const o of extra) o.removeFromParent();
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene);
       // model yuksekligi 1 birime indirgenirse gereken olcek ve taban yuksekligi

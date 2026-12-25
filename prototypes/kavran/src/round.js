@@ -12,7 +12,7 @@ const GUARDS = [
 // alarm seviyesine gore dalga bilesimi (1-5)
 const WAVES = [['kazici', 'sapan'], ['kazici', 'kazici', 'sapan'], ['kazici', 'siper', 'sapan', 'sapan'], ['kazici', 'kazici', 'siper', 'caylak'], ['kazici', 'kazici', 'siper', 'sapan', 'sapan', 'caylak']];
 const ROAMS = [['sapan'], ['sapan', 'sapan'], ['sapan', 'sapan', 'caylak'], ['sapan', 'sapan', 'caylak', 'caylak'], ['sapan', 'sapan', 'sapan', 'caylak', 'caylak']];
-const POINTS = { kazici: 60, siper: 120, sapan: 40, caylak: 110, yuva: 400 };
+const POINTS = { ari: 30, tasiyici: 300, kazici: 60, siper: 120, sapan: 40, caylak: 110, yuva: 400 };
 
 export function createRound(G) {
   const R = { phase: 'menu', cores: 0, time: 0, hold: 0, defendT: 0, score: 0, perks: 0, damageBonus: 0, alarm: 1, points: 0, streak: 0, streakT: 0, bestStreak: 0, nests: 0, nestsTotal: 0, elites: 0, best: 0, total: 0, newBest: false };
@@ -29,7 +29,7 @@ export function createRound(G) {
 
   R.start = () => {
     R.perks = 0; R.damageBonus = 0; // silah ve oyuncu sifirlanirken okunur
-    G.scenery.reset(); G.enemies.clear(); G.weapons.reset(); G.player.reset(); G.extras.reset(); G.world.reset();
+    G.scenery.reset(); G.enemies.clear(); G.weapons.reset(); G.player.reset(); G.extras.reset(); G.world.reset(); G.atlas.reset();
     R.phase = 'entry'; R.cores = 0; R.time = 0; R.hold = 0; R.defendT = 0; R.score = 0; woken = 0; roamT = tune.roamEvery; waveT = 0; waveN = 0;
     R.alarm = 1; alarmSaid = 1; R.points = 0; R.streak = 0; R.streakT = 0; R.bestStreak = 0; R.nests = 0; R.elites = 0; landedAt = 0;
     for (const c of G.scenery.cores) c.woken = false;
@@ -37,6 +37,7 @@ export function createRound(G) {
     R.nestsTotal = G.scenery.nestSpots.length;
     G.hud.clear(); G.player.startEntry();
   };
+  const start0 = R.start; R.start = () => { start0(); G.frontier.reset(); }; // devriye ve karakollar, Bekciler temizlendikten sonra kurulur
   R.onLanded = () => { if (R.phase === 'entry') { R.phase = 'cores'; landedAt = R.time; } };
   R.addPoints = (n) => { R.points += n; };
 

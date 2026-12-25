@@ -16,6 +16,7 @@ export function createPlayer(G) {
     aiming: false, firing: 0, recoil: 0, flash: 0, hurt: 0, iframe: 0, dodgeT: 0, dodgeSide: 0, dodgeCool: 0, perfect: false, roll: 0,
     stunt: null, stuntCool: 0, stuntDone: null, braking: false, brakeTurned: 0, sling: 0, chain: 0, chainT: 0, bestChain: 0,
     stun: 0, deadT: 0, meleeT: 0, airTime: 0, groundTime: 0, shieldWait: 0, slammed: false, moving: 0, interacting: false,
+    surge: 0, surgeT: 0, over: 0, kickCool: 0, sonicReady: true, sonics: 0, jet: 0, jetDir: new V3(), topSpeed: 0, spawns: [],
     lastPoi: POIS[0], stats: { deaths: 0 },
   };
   const T = G.terrain, wish = new V3(), fwd = new V3(), right = new V3(), goal = new V3(), tmp = new V3(), nrm = new V3(), dodgeDir = new V3();
@@ -26,7 +27,10 @@ export function createPlayer(G) {
   P.center = (out) => out.copy(P.pos).setY(P.pos.y + BODY);
   P.setState = (s) => { if (P.state !== s) { P.state = s; P.stateTime = 0; } };
 
+  // akim: halka, kemer, akrobasi ve tunel gecisleri azami hizi gecici olarak yukseltir; ust uste biner
+  P.addSurge = (n) => { P.surge = Math.min(tune.surgeMax, P.surge + n); P.surgeT = tune.surgeTime; if (P.flying()) P.speed = Math.min(tune.speedCap, P.speed + n * 0.7); };
   P.reset = () => {
+    P.surge = 0; P.surgeT = 0; P.over = 0; P.sonics = 0; P.sonicReady = true; P.jet = 0; P.topSpeed = 0; P.spawns.length = 0;
     P.shield = tune.shield; P.armor = tune.armor; P.pressure = 100; P.boostLocked = false; P.vel.set(0, 0, 0); P.meleeT = 0;
     P.stunt = null; P.chain = 0; P.chainT = 0; P.bestChain = 0; P.sling = 0; P.braking = false; P.stun = 0; P.iframe = 0; P.dodgeT = 0; P.hurt = 0; P.stats.deaths = 0; P.lastPoi = POIS[0];
   };
@@ -70,7 +74,7 @@ export function createPlayer(G) {
   P.trick = (name, pts) => {
     P.chain = P.chainT > 0 ? P.chain + 1 : 1; P.chainT = tune.chainTime; P.bestChain = Math.max(P.bestChain, P.chain);
     P.pressure = Math.min(100, P.pressure + tune.chainPressure * Math.min(6, P.chain)); P.boostLocked = false;
-    G.round.addPoints(pts * P.chain); G.hud.toast(name, 'gold'); if (P.chain > 1) G.hud.combo(P.chain, TEXT.stunt);
+    G.round.addPoints(pts * P.chain); P.addSurge(tune.surgeStep * 0.5); G.hud.toast(name, 'gold'); if (P.chain > 1) G.hud.combo(P.chain, TEXT.stunt);
   };
   function startStunt(type) {
     if (P.stunt || P.stuntCool > 0 || P.pressure < tune.stuntCost || P.state === 'glide') return;
@@ -84,10 +88,10 @@ export function createPlayer(G) {
     if (s.type === 'flip') G.rig.yaw += Math.PI * k; // kamera da arkaya doner
     P.vel.copy(P.dir).multiplyScalar(P.speed); P.pos.addScaledVector(P.vel, h); P.moving = 1; P.bank = approach(P.bank, 0, 6, h);
     const c = pushOutOfColliders(); if (c) { P.stunt = null; crash(c); return; }
-    const ground = T.groundAt(P.pos.x, P.pos.z) + FLY_CLEAR; if (P.pos.y < ground) P.pos.y = ground;
+    const ground = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z) + FLY_CLEAR; if (P.pos.y < ground) P.pos.y = ground;
     if (s.t >= s.dur) {
       P.stunt = null; P.stuntCool = tune.stuntCooldown; P.yaw = Math.atan2(P.dir.x, P.dir.z);
-      if (s.type === 'loop') { P.speed = Math.min(tune.diveSpeed, P.speed + 10); P.trick(TEXT.trickLoop, 120); } else { G.rig.pitch = Math.asin(clamp(P.dir.y, -1, 1)); P.trick(TEXT.trickFlip, 100); }
+      if (s.type === 'loop') { P.speed = Math.min(tune.speedCap, P.speed + 14); P.trick(TEXT.trickLoop, 120); } else { G.rig.pitch = Math.asin(clamp(P.dir.y, -1, 1)); P.trick(TEXT.trickFlip, 100); }
       P.stuntDone = s.type;
     }
   }
@@ -125,7 +129,7 @@ export function createPlayer(G) {
     land();
   }
   function land() {
-    const ground = T.groundAt(P.pos.x, P.pos.z);
+    const ground = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z);
     if (P.pos.y <= ground) {
       if (!P.grounded && P.vel.y < -6) { G.fx.dust(P.pos.x, ground, P.pos.z, 1.2, T.waterAt(P.pos.x, P.pos.z) > -1e8); G.audio.land(); }
       P.pos.y = ground; P.vel.y = 0; P.grounded = true;
@@ -151,7 +155,7 @@ export function createPlayer(G) {
     P.pressure -= tune.hoverCost * h;
     P.pos.addScaledVector(P.vel, h);
     pushOutOfColliders();
-    const ground = T.groundAt(P.pos.x, P.pos.z);
+    const ground = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z);
     if (P.pos.y <= ground + 0.05 && P.vel.y <= 0.5) { P.pos.y = ground; P.vel.y = 0; P.grounded = true; P.setState('ground'); return; }
     if (P.pressure <= 0) { P.pressure = 0; P.setState('ground'); return; } // basinc bitti: dusus
     if (G.input.take('cruise') && P.pressure > 10) P.enterCruise(Math.max(tune.cruiseSpeed * 0.7, P.vel.length()));
@@ -167,6 +171,7 @@ export function createPlayer(G) {
     const wasBraking = P.braking; P.braking = !gliding && I.held('back');
     if (P.braking) P.brakeTurned += Math.abs(P.bank) * h; else { if (wasBraking && P.brakeTurned > 0.45) P.trick(TEXT.trickBrake, 50); P.brakeTurned = 0; }
     G.rig.forward(goal);
+    if (P.jet > 0) { P.jet -= h; goal.lerp(P.jetDir, 0.55).normalize(); } // ruzgar tuneli: akinti yonu ceker
     if (gliding) { goal.y = Math.min(goal.y, -0.25); goal.normalize(); }
     // yon, bakis yonune sinirli hizla doner
     const turnRate = (P.state === 'dive' ? tune.diveTurn : tune.cruiseTurn) * (P.braking ? tune.brakeTurn : 1) * DEG * h, angle = P.dir.angleTo(goal);
@@ -184,21 +189,36 @@ export function createPlayer(G) {
     } else {
       const pitchDeg = Math.asin(clamp(P.dir.y, -1, 1)) / DEG, was = P.state;
       if (I.held('dive') && pitchDeg < tune.divePitch) P.setState('dive');
-      else if (I.held('jump') && !P.boostLocked && P.pressure > 0) P.setState('boost');
+      else if (I.held('jump') && !P.boostLocked && P.pressure > 0) {
+        if (was !== 'boost' && P.kickCool <= 0 && P.pressure > tune.kickCost) { // atesleme itisi: boosta girerken ani hiz
+          P.kickCool = tune.kickCooldown; P.pressure -= tune.kickCost; P.speed = Math.min(tune.speedCap, P.speed + tune.boostKick); G.rig.shake(0.3); G.audio.boostKick(); P.stuntDone = 'kick';
+        }
+        P.setState('boost');
+      }
       else P.setState('cruise');
       // sapan cikisi: hizli dalistan cikinca hiz bir sure korunur
       if (was === 'dive' && P.state !== 'dive' && P.speed > tune.diveSpeed * 0.82) { P.sling = tune.slingTime; P.trick(TEXT.trickSling, 80); P.stuntDone = 'sling'; }
       if (P.state === 'dive') { target = tune.diveSpeed; P.pressure = Math.min(100, P.pressure + tune.diveGain * h); }
-      else if (P.state === 'boost') { target = tune.boostSpeed; P.pressure -= tune.boostCost * (G.round.perks >= 2 ? tune.perkBoost : 1) * h; }
+      else if (P.state === 'boost') { // art yakici: boost basili kaldikca hiz ust kademeye tirmanir, yakit artar
+        P.over = Math.min(1, P.over + h / tune.overRamp); target = lerp(tune.boostSpeed, tune.overSpeed, P.over);
+        P.pressure -= tune.boostCost * (1 + P.over * tune.overCost) * (G.round.perks >= 2 ? tune.perkBoost : 1) * h;
+      }
       else P.pressure -= tune.cruiseCost * h;
-      target -= P.dir.y * 14; // tirmanis yavaslatir, alcalma hizlandirir
+      if (P.state !== 'boost') P.over = Math.max(0, P.over - h * 1.5);
+      target -= P.dir.y * 18; // tirmanis yavaslatir, alcalma hizlandirir
+      target += P.surge;
+      if (P.jet > 0) { target = Math.max(target, tune.jetSpeed); P.pressure = Math.min(100, P.pressure + 14 * h); }
       if (P.braking) target *= tune.brakeSpeed;
       if (P.pressure <= 0) { P.pressure = 0; if (P.state === 'boost') P.boostLocked = true; P.setState('glide'); G.hud.toast(TEXT.states.glide, 'bad'); }
       if (P.boostLocked && P.pressure >= tune.boostUnlock) P.boostLocked = false;
       if (I.take('cruise')) { P.vel.copy(P.dir).multiplyScalar(P.speed); P.setState('hover'); return; }
     }
     if (P.sling > 0) P.sling -= h;
-    P.speed = approach(P.speed, target, P.speed > target ? tune.cruiseAccel * (P.braking ? 2.4 : P.sling > 0 ? 0.12 : 0.6) : tune.cruiseAccel, h);
+    P.speed = approach(P.speed, target, P.speed > target ? tune.cruiseAccel * (P.braking ? 2.4 : P.sling > 0 ? 0.12 : 0.45) : (P.state === 'boost' || P.jet > 0 ? tune.boostAccel : tune.cruiseAccel), h);
+    P.topSpeed = Math.max(P.topSpeed, P.speed);
+    // ses duvari: esigi asinca sok dalgasi
+    if (P.speed > tune.sonicSpeed && P.sonicReady) { P.sonicReady = false; P.sonics++; P.sonicBoom = true; G.audio.sonic(); G.rig.shake(0.5); G.hud.toast(TEXT.sonic, 'gold'); G.round.addPoints(150); P.pressure = Math.min(100, P.pressure + 12); }
+    else if (P.speed < tune.sonicSpeed - 18) P.sonicReady = true;
     P.vel.copy(P.dir).multiplyScalar(P.speed); if (gliding) P.vel.y -= tune.glideSink;
     P.pos.addScaledVector(P.vel, h);
     P.moving = 1;
@@ -207,7 +227,7 @@ export function createPlayer(G) {
     const c = pushOutOfColliders();
     if (c) { crash(c); return; }
     // arazi
-    const ground = T.groundAt(P.pos.x, P.pos.z) + FLY_CLEAR;
+    const ground = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z) + FLY_CLEAR;
     if (P.pos.y < ground) {
       T.normalAt(P.pos.x, P.pos.z, nrm);
       const into = -P.dir.dot(nrm);
@@ -242,14 +262,15 @@ export function createPlayer(G) {
   P.step = (h) => {
     P.stateTime += h; P.stuntCool -= h; if (P.chainT > 0) { P.chainT -= h; if (P.chainT <= 0) P.chain = 0; }
     if (!P.flying()) { P.stunt = null; P.braking = false; P.sling = 0; }
+    P.kickCool -= h; if (P.surgeT > 0) P.surgeT -= h; else P.surge = Math.max(0, P.surge - h * 9);
     P.meleeT -= h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
     if (P.state === 'dead') { P.deadT -= h; if (P.deadT <= 0) respawn(); return; }
-    P.agl = P.pos.y - T.groundAt(P.pos.x, P.pos.z);
+    P.agl = P.pos.y - T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z);
     P.aiming = G.input.held('aim') && !P.flying() && P.state !== 'entry';
 
     if (P.stun > 0) { // carpma sersemligi: kisa sure denetim yok
       P.stun -= h; P.vel.y -= tune.gravity * 0.5 * h; P.pos.addScaledVector(P.vel, h);
-      const g = T.groundAt(P.pos.x, P.pos.z); if (P.pos.y < g) { P.pos.y = g; P.vel.set(0, 0, 0); }
+      const g = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z); if (P.pos.y < g) { P.pos.y = g; P.vel.set(0, 0, 0); }
     } else {
       if (P.state !== 'entry') { if (G.input.take('dodgeL')) tryDodge(-1); else if (G.input.take('dodgeR')) tryDodge(1); }
       if (P.state === 'ground') stepGround(h);
@@ -262,7 +283,7 @@ export function createPlayer(G) {
       const k = Math.min(h, P.dodgeT); P.dodgeT -= h;
       P.pos.addScaledVector(dodgeDir, tune.dodgeDist / tune.dodgeTime * k);
       P.roll = P.dodgeSide * (1 - Math.max(0, P.dodgeT) / tune.dodgeTime);
-      const g = T.groundAt(P.pos.x, P.pos.z) + (P.flying() ? FLY_CLEAR : 0); if (P.pos.y < g) P.pos.y = g;
+      const g = T.floorAt(P.pos.x, P.pos.y + 1.2, P.pos.z) + (P.flying() ? FLY_CLEAR : 0); if (P.pos.y < g) P.pos.y = g;
     } else P.roll = 0;
 
     // itici gucu (gorsel ve ses)
@@ -282,6 +303,7 @@ export function createPlayer(G) {
     P.pressure = clamp(P.pressure, 0, 100);
     // son ugranan nokta: yeniden dogma yeri
     for (const p of POIS) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 220) P.lastPoi = p;
+    for (const p of P.spawns) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 160) P.lastPoi = p; // ele gecirilen karakollar
   };
   return P;
 }

@@ -29,8 +29,8 @@ export function createEnemies(G, assets) {
     return core;
   }
   function build(type, elite) {
-    const def = ENEMIES[type], src = assets.models[type], g = new THREE.Group();
-    const body = new THREE.MeshStandardMaterial({ color: elite ? 0x5a2f2a : 0x2c454a, roughness: 0.55, metalness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0 });
+    const def = ENEMIES[type], src = assets.models[def.kin || type], g = new THREE.Group();
+    const body = new THREE.MeshStandardMaterial({ color: elite ? 0x5a2f2a : def.tint ?? 0x2c454a, roughness: 0.55, metalness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0 });
     const glow = new THREE.MeshBasicMaterial({ color: 0xffb454, toneMapped: false });
     if (def.still) {
       const core = buildNest(def, g, body, glow), bar = new THREE.Group(); bar.position.y = def.height + 2.4; bar.visible = false;
@@ -200,6 +200,14 @@ export function createEnemies(G, assets) {
     } else if (e.cool <= 0 && dist < 90 && tokens(e)) { e.burst = D.burst; e.t = 0.3; e.attacking = true; e.tele = 1; }
     e.tele = Math.max(0, e.tele - h * 2);
   }
+  // ----- Ari: dogrudan ustune gelir, yaninda patlar -----
+  function stepAri(e, h, dist, P) {
+    const D = e.def; tmp.copy(pc).sub(e.pos); const d = tmp.length() || 1;
+    tmp.x += Math.cos(e.phase + G.time * 3) * 4; tmp.y += Math.sin(e.phase * 2 + G.time * 4) * 3; // sarmal cizerek yaklasir
+    e.pos.addScaledVector(tmp, Math.min(1, D.speed * h / d)); e.pos.y = Math.max(e.pos.y, T.groundAt(e.pos.x, e.pos.z) + 2.5);
+    turnTo(e, Math.atan2(toP.x, toP.z), 8, h); play(e, 'Idle'); e.tele = dist < 30 ? 1 : 0.3;
+    if (dist < D.blast) { P.damage(D.damage, e.pos); E.damage(e, 99999, null, null); }
+  }
   // ----- Caylak: yuksekte doner, isaret verip dalar -----
   function stepCaylak(e, h, dist, P) {
     const D = e.def;
@@ -233,9 +241,13 @@ export function createEnemies(G, assets) {
       if (e.def.still) { // yuva: uyaninca araliklarla Bekci cikarir
         if (e.aware && alive && dist < 260) {
           e.spawnT -= h; e.tele = e.spawnT < 1.2 ? 1 - e.spawnT / 1.2 : 0;
-          if (e.spawnT <= 0) { e.spawnT = tune.nestSpawnEvery; const a = Math.random() * 6.28; E.spawn(Math.random() < 0.5 ? 'kazici' : 'sapan', e.pos.x + Math.cos(a) * 9, e.pos.z + Math.sin(a) * 9, { aware: true }); G.fx.ring(e.center, 9, 0.5, tmp.set(0, 1, 0), 0xff8a4a); }
+          if (e.spawnT <= 0) { e.spawnT = tune.nestSpawnEvery; const a = Math.random() * 6.28; E.spawn(['kazici', 'sapan', 'ari'][Math.floor(Math.random() * 3)], e.pos.x + Math.cos(a) * 9, e.pos.z + Math.sin(a) * 9, { aware: true }); G.fx.ring(e.center, 9, 0.5, tmp.set(0, 1, 0), 0xff8a4a); }
         }
         sync(e); continue;
+      }
+      if (e.def.convoy) { // tasiyici: saldirmaz, hedefine yurur
+        if (e.goal) { const dx = e.goal.x - e.pos.x, dz = e.goal.z - e.pos.z, d = Math.hypot(dx, dz); if (d > 2) { walk(e, dx / d, dz / d, e.def.speed * (e.aware ? 1.5 : 1), h); turnTo(e, Math.atan2(dx, dz), 2, h); } }
+        play(e, 'Walk'); e.pos.y = T.groundAt(e.pos.x, e.pos.z); sync(e); continue;
       }
       if (e.stagger > 0) { // sersem: saldirmaz, itilir
         e.stagger -= h; const k = e.knock.length();
@@ -245,10 +257,14 @@ export function createEnemies(G, assets) {
         sync(e); continue;
       }
       if (e.aware && alive) {
-        if (e.type === 'kazici') stepKazici(e, h, dist, P); else if (e.type === 'siper') stepSiper(e, h, dist, P);
+        if (e.type === 'ari') stepAri(e, h, dist, P); else if (e.type === 'kazici') stepKazici(e, h, dist, P); else if (e.type === 'siper') stepSiper(e, h, dist, P);
         else if (e.type === 'sapan') stepSapan(e, h, dist, P); else stepCaylak(e, h, dist, P);
       } else { // bosta: karadakiler bekler, havadakiler yerinde suzulur
         e.attacking = false; e.tele = 0; play(e, 'Idle');
+        if (e.goal) { // devriye: hedef noktaya dogru ilerler
+          if (e.def.air) e.home.lerp(e.goal, Math.min(1, h * 0.5));
+          else { const dx = e.goal.x - e.pos.x, dz = e.goal.z - e.pos.z, d = Math.hypot(dx, dz); if (d > 5) { walk(e, dx / d, dz / d, e.def.speed * 0.55, h); turnTo(e, Math.atan2(dx, dz), 3, h); play(e, 'Walk'); } }
+        }
         if (e.def.air) { e.phase += h * 0.3; e.pos.x = e.home.x + Math.cos(e.phase) * 14; e.pos.z = e.home.z + Math.sin(e.phase) * 14; e.pos.y += (T.groundAt(e.pos.x, e.pos.z) + 26 - e.pos.y) * Math.min(1, h); e.yaw = e.phase + Math.PI / 2; }
       }
       if (e.def.air) e.pos.y += Math.sin(G.time * 2 + e.phase) * 0.4 * h;

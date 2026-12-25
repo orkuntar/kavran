@@ -23,6 +23,9 @@ import { createRound } from './round.js';
 import { createExtras } from './extras.js';
 import { createWorld } from './world.js';
 import { createFlora } from './flora.js';
+import { createRealm } from './realm.js';
+import { createFrontier } from './frontier.js';
+import { createAtlas } from './atlas.js';
 import { createHud } from './hud.js';
 import { createUi } from './ui.js';
 
@@ -61,6 +64,7 @@ async function boot() {
   G.fx = createFx(G, tier().particles);
   G.scenery = createScenery(G, tier().shadow > 0);
   G.flora = createFlora(G, tier().shadow > 0, tier().particles);
+  G.realm = createRealm(G, tier().shadow > 0, tier().particles);
   G.player = createPlayer(G);
   G.armor = createArmor(G, assets, tier().subdiv); scene.add(G.armor.group);
   G.weapons = createWeapons(G);
@@ -69,6 +73,8 @@ async function boot() {
   G.round = createRound(G);
   G.hud = createHud(G);
   G.world = createWorld(G);
+  G.frontier = createFrontier(G, tier().shadow > 0);
+  G.atlas = createAtlas(G);
   G.ui = createUi(G);
   loadFill.style.width = '100%';
 
@@ -80,8 +86,9 @@ async function boot() {
   const speedPass = new ShaderPass(SpeedShader); composer.addPass(speedPass);
   composer.addPass(new OutputPass());
   G.suit = createSuit(G); G.suit.attach(speedPass);
+  let dyn = 1, slowT = 0, fastT = 0; // kare hizi dusunce cozunurluk kademe kademe iner
   function resize() {
-    const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, 2) * tier().scale;
+    const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, 2) * tier().scale * dyn;
     renderer.setPixelRatio(CHEAP ? 0.5 : ratio); renderer.setSize(w, h, false); composer.setPixelRatio(CHEAP ? 0.5 : ratio); composer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
@@ -92,20 +99,35 @@ async function boot() {
   if (FIGURES) setupFigures(); else { G.player.place(POIS[0].x, POIS[0].z + 30, Math.PI); G.ui.toMenu(); }
 
   // ----- dongu -----
-  const focus = new THREE.Vector3(), orbitFrom = new THREE.Vector3(), orbitTo = new THREE.Vector3();
+  const focus = new THREE.Vector3(), orbitFrom = new THREE.Vector3(), orbitTo = new THREE.Vector3(), photoPos = new THREE.Vector3(); let photoYaw = 0, photoPitch = 0;
+  const photoTip = document.createElement('div'); photoTip.textContent = TEXT.photo; photoTip.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font:500 12px system-ui;letter-spacing:.1em;color:#fff;text-shadow:0 1px 4px #000;opacity:.75;display:none;pointer-events:none'; document.body.appendChild(photoTip);
   function step(h) { // bir sabit adim
     G.time += h; G.input.tick();
-    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h); G.extras.step(h); G.world.step(h);
+    G.player.step(h); G.weapons.step(h); G.enemies.step(h); G.round.step(h); G.extras.step(h); G.world.step(h); G.frontier.step(h);
   }
   function draw(dt) {
     const P = G.player;
+    if (G.mode === 'play') G.atlas.update(dt);
+    // fotograf modu: oyun durur, kamera serbest ucar
+    if ((G.mode === 'play' || G.photo) && G.input.take('photo')) { G.photo = !G.photo; G.hud.show(!G.photo); if (G.photo) { photoPos.copy(camera.position); photoYaw = G.rig.yaw; photoPitch = G.rig.pitch; G.hud.toast(TEXT.photo, ''); photoTip.style.display = ''; } else photoTip.style.display = 'none'; }
+    if (G.photo) {
+      const I = G.input, sens = tune.mouseSens * settings.sens, sp = (I.held('cruise') ? 90 : 22) * dt;
+      photoYaw -= I.lookX * sens; photoPitch = Math.max(-1.5, Math.min(1.5, photoPitch - I.lookY * sens)); I.lookX = I.lookY = 0;
+      focus.set(Math.sin(photoYaw) * Math.cos(photoPitch), Math.sin(photoPitch), Math.cos(photoYaw) * Math.cos(photoPitch));
+      photoPos.addScaledVector(focus, ((I.held('forward') ? 1 : 0) - (I.held('back') ? 1 : 0)) * sp); photoPos.x += -Math.cos(photoYaw) * ((I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0)) * sp; photoPos.z += Math.sin(photoYaw) * ((I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0)) * sp;
+      photoPos.y += ((I.held('jump') ? 1 : 0) - (I.held('dive') ? 1 : 0)) * sp; photoPos.y = Math.max(photoPos.y, G.terrain.heightAt(photoPos.x, photoPos.z) + 0.6);
+      G.rig.frame(photoPos, orbitTo.copy(photoPos).add(focus), 55);
+      G.realm.update(0, G.time); G.sky.update(0, G.time, P.center(focus), camera);
+      if (CHEAP || !tier().bloom) renderer.render(scene, camera); else composer.render();
+      return;
+    }
     if (G.mode === 'figures') { /* sabit kamera */ }
     else if (G.mode === 'menu') { // menude: inis sekisinin cevresinde yavas tur
       const p = POIS[0], a = performance.now() * 0.00005;
       G.rig.frame(orbitFrom.set(p.x + Math.cos(a) * 95, p.y + 34, p.z + Math.sin(a) * 95), orbitTo.set(p.x, p.y + 10, p.z), 55);
     } else if (G.freeCam) { const c = G.freeCam; G.rig.frame(orbitFrom.set(P.pos.x + c[0], P.pos.y + c[1], P.pos.z + c[2]), orbitTo.set(P.pos.x, P.pos.y + (c[3] ?? 1), P.pos.z), 40); } // denetim icin serbest kamera
     else G.rig.update(dt);
-    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.flora.update(dt, G.time); G.fx.update(dt); }
+    if (G.mode !== 'pause') { if (G.mode !== 'figures') { G.armor.update(dt); G.suit.update(dt, G.time); } G.enemies.update(dt); G.extras.update(dt, G.time); if (G.mode !== 'figures') G.world.update(dt, G.time); G.scenery.update(dt, G.time); G.flora.update(dt, G.time); G.realm.update(dt, G.time); if (G.mode !== 'figures') G.frontier.update(dt, G.time); G.fx.update(dt); }
     G.sky.update(dt, G.time, P.center(focus), camera);
     if (G.mode === 'play' || G.mode === 'end') G.hud.update(dt);
     G.audio.update(dt);
@@ -115,10 +137,18 @@ async function boot() {
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    frames++; fpsT += dt; if (fpsT >= 1) { G.fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+    frames++; fpsT += dt;
+    if (fpsT >= 1) {
+      G.fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
+      if (G.mode === 'play' && !G.scripted && !document.hidden && !CHEAP) { // otomatik kalite
+        if (G.fps < 34) { fastT = 0; if (++slowT >= 3 && dyn > 0.55) { dyn = Math.max(0.55, dyn - 0.12); slowT = 0; resize(); } }
+        else if (G.fps > 57) { slowT = 0; if (++fastT >= 8 && dyn < 1) { dyn = Math.min(1, dyn + 0.12); fastT = 0; resize(); } } else { slowT = 0; fastT = 0; }
+        G.dyn = dyn;
+      }
+    }
     if (G.hitStop > 0) G.hitStop -= dt; // vurus duraksamasi: agir vuruslarda oyun bir an durur
-    else if (G.mode === 'play' && !G.scripted) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { step(STEP); acc -= STEP; } if (n > 5) acc = 0; }
-    if (G.mode !== 'play') { G.input.lookX = G.input.lookY = 0; }
+    else if (G.mode === 'play' && !G.scripted && !G.photo) { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { step(STEP); acc -= STEP; } if (n > 5) acc = 0; }
+    if (G.mode !== 'play') { G.input.lookX = G.input.lookY = 0; if (G.photo) { G.photo = false; photoTip.style.display = 'none'; } }
     draw(dt);
   }
   requestAnimationFrame(frame);

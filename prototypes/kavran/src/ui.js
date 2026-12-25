@@ -46,7 +46,7 @@ export function createUi(G) {
   U.showEnd = () => {
     const R = G.round, X = G.extras; G.mode = 'end'; document.exitPointerLock?.(); G.audio.core();
     $('eStats').innerHTML = [[TEXT.endCores, `${R.cores} / 3`], [TEXT.endScore, SCORE[R.cores]], [TEXT.endTime, fmtTime(R.time)], [TEXT.endKills, G.enemies.kills], [TEXT.endDeaths, G.player.stats.deaths],
-      [TEXT.endRings, X.ringsGot], [TEXT.endShards, `${X.shardsGot} / ${X.shards.length}`], [TEXT.endNests, `${R.nests} / ${R.nestsTotal}`], [TEXT.endStreak, R.bestStreak], [TEXT.endStunts, G.player.bestChain], [TEXT.endRaces, `${G.world.racesWon} / ${G.world.races.length}`], [TEXT.endRelics, G.world.relicsGot],
+      [TEXT.endRings, X.ringsGot], [TEXT.endShards, `${X.shardsGot} / ${X.shards.length}`], [TEXT.endNests, `${R.nests} / ${R.nestsTotal}`], [TEXT.endStreak, R.bestStreak], [TEXT.endStunts, G.player.bestChain], [TEXT.endTop, `${Math.round(G.player.topSpeed * 3.6)} km/sa`], [TEXT.endLogs, `${G.frontier.logsGot} / ${G.frontier.logs.length}`], [TEXT.endSecrets, G.frontier.secretsGot], [TEXT.endTowers, `${G.frontier.towersGot} / ${G.frontier.towers.length}`], [TEXT.endOutposts, `${G.frontier.outpostsGot} / ${G.frontier.outposts.length}`], [TEXT.endQuests, `${G.frontier.questsDone} / 3`], [TEXT.endRaces, `${G.world.racesWon} / ${G.world.races.length}`], [TEXT.endRelics, G.world.relicsGot],
       [TEXT.endPoints, R.total], [TEXT.endBest, R.best + (R.newBest ? ' ★' : '')]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     show('end');
   };

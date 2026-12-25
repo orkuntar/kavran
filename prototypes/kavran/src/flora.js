@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { POIS, POOLS } from '../config.js';
 import { fbm, rng } from './terrain.js';
+import { addChunked, cullChunks } from './chunks.js';
 
 export function createFlora(G, shadows, density = 1) {
   const scene = G.scene, T = G.terrain, rand = rng(7771), dummy = new THREE.Object3D(), F = { masts: [] };
@@ -20,15 +21,14 @@ export function createFlora(G, shadows, density = 1) {
     };
     return m;
   };
-  function scatter(geo, material, count, range, accept, place, cast = true) {
+  function scatter(geo, material, count, range, accept, place, cast = true, far = Infinity) {
     count = Math.round(count * density);
-    const mesh = new THREE.InstancedMesh(geo, material, count); mesh.castShadow = shadows && cast; mesh.receiveShadow = true; mesh.frustumCulled = false;
-    let n = 0;
+    const list = []; let n = 0;
     for (let tries = 0; n < count && tries < count * 8; tries++) {
       const x = (rand() * 2 - 1) * range, z = (rand() * 2 - 1) * range; if (!accept(x, z)) continue;
-      place(x, T.heightAt(x, z), z); dummy.updateMatrix(); mesh.setMatrixAt(n++, dummy.matrix);
+      place(x, T.heightAt(x, z), z); dummy.updateMatrix(); list.push(dummy.matrix.clone()); n++;
     }
-    mesh.count = n; scene.add(mesh); return n;
+    addChunked(scene, geo, material, list, shadows && cast, far < 1000 ? 250 : 500, far); return n;
   }
   const blob = (detail, amp, seed, squash = 1) => { const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = 1 + (fbm(x * 1.9 + seed + y, z * 1.9 - seed + y, 3) - 0.5) * amp; p.setXYZ(i, x * d, y * d * squash, z * d); } g.computeVertexNormals(); return g; };
   const join = (parts) => { // [geometri, matris] -> tek geometri
@@ -44,15 +44,15 @@ export function createFlora(G, shadows, density = 1) {
     const blade = (ry) => { const g = new THREE.PlaneGeometry(0.9, 0.8, 1, 2).translate(0, 0.4, 0).rotateY(ry); const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.7) { p.setX(i, p.getX(i) * 0.25); p.setZ(i, p.getZ(i) * 0.25); } g.computeVertexNormals(); const nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0); return colored(g, (x, y) => { const k = 0.35 + y * 0.9; return [0.36 * k, 0.33 * k, 0.15 * k]; }); };
     const geo = join([[blade(0)], [blade(Math.PI / 3)], [blade(-Math.PI / 3)]]);
     scatter(geo, swayMat(0.16, THREE.DoubleSide), 26000, 1700, (x, z) => fbm(x * 0.02 + 3, z * 0.02 + 8, 2) > 0.42 && clear(x, z) && flat(x, z, 0.9),
-      (x, y, z) => { const s = 0.7 + rand() * 1.1; dummy.position.set(x, y - 0.05, z); dummy.rotation.set(0, rand() * 6.28, 0); dummy.scale.set(s, s * (0.7 + rand() * 0.8), s); }, false);
+      (x, y, z) => { const s = 0.7 + rand() * 1.1; dummy.position.set(x, y - 0.05, z); dummy.rotation.set(0, rand() * 6.28, 0); dummy.scale.set(s, s * (0.7 + rand() * 0.8), s); }, false, 380);
   }
   // ----- calilar: kirmizimsi ve soluk yesil; duzluklerde benek benek -----
   {
     const tones = [[0.22, 0.1, 0.06], [0.12, 0.15, 0.07], [0.24, 0.19, 0.09]];
     tones.forEach((t, i) => {
-      const geo = colored(blob(2, 0.7, 2.5 + i * 3, 0.65), (x, y) => { const k = 0.55 + 0.45 * Math.max(0, y + 0.3); return [t[0] * k, t[1] * k, t[2] * k]; });
+      const geo = colored(blob(1, 0.7, 2.5 + i * 3, 0.65), (x, y) => { const k = 0.55 + 0.45 * Math.max(0, y + 0.3); return [t[0] * k, t[1] * k, t[2] * k]; });
       scatter(geo, mat, 2600, 1700, (x, z) => fbm(x * 0.009 + i * 17, z * 0.009 - i * 9, 2) > 0.47 && clear(x, z, 2) && flat(x, z, 0.82),
-        (x, y, z) => { const s = 0.35 + rand() * 0.8; dummy.position.set(x, y + s * 0.25, z); dummy.rotation.set(0, rand() * 6.28, 0); dummy.scale.set(s * (1 + rand() * 0.6), s * 0.8, s * (1 + rand() * 0.6)); });
+        (x, y, z) => { const s = 0.35 + rand() * 0.8; dummy.position.set(x, y + s * 0.25, z); dummy.rotation.set(0, rand() * 6.28, 0); dummy.scale.set(s * (1 + rand() * 0.6), s * 0.8, s * (1 + rand() * 0.6)); }, false, 560);
     });
   }
   // ----- cam korulari: sik, koyu; vadi tabanlarini ve sekileri doldurur -----
@@ -80,7 +80,7 @@ export function createFlora(G, shadows, density = 1) {
   }
   // ----- taslar: her yere serpili kucuk kayalar -----
   scatter(colored(blob(1, 0.6, 21, 0.7), () => [0, 0.9, 1]), T.material, 5200, 1750, (x, z) => clear(x, z, 1) && flat(x, z, 0.6),
-    (x, y, z) => { const s = 0.25 + Math.pow(rand(), 3) * 1.6; dummy.position.set(x, y + s * 0.2, z); dummy.rotation.set(rand() * 3, rand() * 6.28, rand() * 3); dummy.scale.set(s * (0.8 + rand() * 0.7), s * (0.5 + rand() * 0.5), s * (0.8 + rand() * 0.7)); }, false);
+    (x, y, z) => { const s = 0.25 + Math.pow(rand(), 3) * 1.6; dummy.position.set(x, y + s * 0.2, z); dummy.rotation.set(rand() * 3, rand() * 6.28, rand() * 3); dummy.scale.set(s * (0.8 + rand() * 0.7), s * (0.5 + rand() * 0.5), s * (0.8 + rand() * 0.7)); }, false, 460);
   // ----- sazlar: su kiyilarinda -----
   {
     const reed = colored(new THREE.CylinderGeometry(0.015, 0.04, 2.2, 4).translate(0, 1.1, 0), (x, y) => [0.3 + y * 0.08, 0.34 + y * 0.04, 0.14]);
@@ -106,6 +106,6 @@ export function createFlora(G, shadows, density = 1) {
       F.masts.push({ x, z, rotor, speed: 0.5 + rand() * 0.9 }); i++;
     }
   }
-  F.update = (dt, time) => { swayU.uTime.value = time; const k = 1 + (G.world ? G.world.storm * 3 : 0); for (const m of F.masts) m.rotor.rotation.z += dt * m.speed * k; };
+  F.update = (dt, time) => { swayU.uTime.value = time; cullChunks(G.camera.position, density); const k = 1 + (G.world ? G.world.storm * 3 : 0); for (const m of F.masts) m.rotor.rotation.z += dt * m.speed * k; };
   return F;
 }

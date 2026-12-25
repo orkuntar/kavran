@@ -162,6 +162,7 @@ export function createSuit(G) {
       }
     }
     if (airDodge) for (let i = 0; i < 2; i++) { A.wingTip(i, a); G.fx.puff(a, 1, 0.3, [0.92, 0.96, 1], 0.16, 0.05, 0.15); A.thrusterPos(i, a); G.fx.trail(a, b.set(0, -6, 0), [0.5, 0.8, 1], 0.3, 0.25); }
+    if (P.sonicBoom) { P.sonicBoom = false; S.shock(center, 2.2); G.fx.ring(center.clone(), 26, 0.55, P.dir.clone(), 0xffffff); G.fx.ring(center.clone(), 14, 0.4, P.dir.clone(), 0xbfe8ff); G.fx.puff(center, 10, 2.2, [0.95, 0.97, 1], 0.4, 0.2, 3); }
     if (P.stuntDone) { S.shock(center, P.stuntDone === 'sling' ? 1 : 0.6); G.fx.ring(center.clone(), 4, 0.35, P.dir.clone(), 0xbfe8ff); G.fx.sparks(center, 12, [0.6, 0.9, 1], 14, 0.4, 0); P.stuntDone = null; }
     // sok dalgalarini ekrana tasi
     waves.forEach((w, i) => {

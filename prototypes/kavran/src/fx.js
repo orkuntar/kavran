@@ -75,15 +75,24 @@ export function createFx(G, quality = 1) {
   // ----- izli mermi: iki ucu olan ince serit -----
   const tracers = [];
   const tracerGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2);
-  F.tracer = (a, b, color = 0xbfe6ff, width = 0.035) => {
+  F.tracer = (a, b, color = 0xbfe6ff, width = 0.035, life = 0.07) => {
     let t = tracers.find((q) => q.life <= 0);
     if (!t) {
-      if (tracers.length > 40) return;
+      if (tracers.length > 90) return;
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
       t = { mesh: new THREE.Mesh(tracerGeo, mat), life: 0 }; t.mesh.frustumCulled = false; scene.add(t.mesh); tracers.push(t);
     }
     t.mesh.material.color.set(color); t.mesh.position.copy(a).add(b).multiplyScalar(0.5); t.mesh.lookAt(b);
-    t.mesh.scale.set(width, width, a.distanceTo(b)); t.life = t.max = 0.07; t.mesh.visible = true;
+    t.mesh.scale.set(width, width, a.distanceTo(b)); t.life = t.max = life; t.mesh.visible = true;
+  };
+  // simsek: iki nokta arasinda kirik cizgi
+  const bA = new V3(), bB = new V3();
+  F.bolt = (a, b, color = 0xbfe8ff, width = 0.06, jag = 1.2, life = 0.09) => {
+    const d = a.distanceTo(b), n = Math.max(2, Math.min(9, Math.round(d / 6))); bA.copy(a);
+    for (let i = 1; i <= n; i++) {
+      bB.copy(a).lerp(b, i / n); if (i < n) { bB.x += rnd(jag); bB.y += rnd(jag); bB.z += rnd(jag); }
+      F.tracer(bA, bB, color, width, life); bA.copy(bB);
+    }
   };
 
   // ----- genisleyen halka -----

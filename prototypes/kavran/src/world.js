@@ -74,7 +74,7 @@ export function createWorld(G) {
     if (W.race) endRace(false); G.hud.race(null);
     for (const r of W.races) { r.cool = 0; r.best = 0; }
     W.racesWon = 0; W.storm = 0; W.stormT = 0; W.sight = 1; stormNext = tune.stormEvery * 0.6; meteorNext = tune.meteorEvery * 0.5; W.meteor = null; W.relic = null; W.relicsGot = 0; W.wallT = 0;
-    meteorMesh.visible = relicMesh.visible = false; scene.fog.density = baseFog;
+    meteorMesh.visible = relicMesh.visible = false; G.sky.setFog(baseFog);
   };
 
   W.step = (h) => {
@@ -134,7 +134,7 @@ export function createWorld(G) {
 
   W.update = (dt, time) => {
     const P = G.player;
-    scene.fog.density = baseFog * (1 + W.storm * tune.stormFog);
+    G.sky.setFog(baseFog * (1 + W.storm * tune.stormFog));
     if (W.storm > 0.05) for (let i = 0; i < 2; i++) G.fx.dust(P.pos.x + (Math.random() - 0.5) * 60, P.pos.y + Math.random() * 14, P.pos.z + (Math.random() - 0.5) * 60, 5 * W.storm, false);
     for (const r of W.races) for (const g of r.gates) if (g.mesh.visible) { g.mat.opacity = (W.race === r && g === r.gates[r.next] ? 0.75 : 0.4) + 0.2 * Math.sin(time * 4); g.mesh.rotateZ(dt * 0.5); }
     for (const k of W.rocks) if (k.crystal.visible) { k.crystal.rotation.y += dt; k.crystal.position.y = k.baseY + Math.sin(time * 1.5 + k.baseY) * 0.6; }

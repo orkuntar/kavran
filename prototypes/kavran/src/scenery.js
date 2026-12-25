@@ -41,12 +41,12 @@ export function createScenery(G, shadows) {
   };
 
   // ----- su -----
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x2c6a70, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.86, envMapIntensity: 1.6 });
+  const waterMat = G.waterMat = new THREE.MeshStandardMaterial({ color: 0x2c6a70, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.86, envMapIntensity: 1.6 });
   for (const p of POOLS) { const m = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.5, 48).rotateX(-Math.PI / 2), waterMat); m.position.set(p.x, p.y - 0.6, p.z); m.receiveShadow = true; scene.add(m); }
 
   // ----- kaya bloklari: arazi malzemesiyle, yamac diplerinde ve duzluklerde -----
   {
-    const geo = withColor(blob(3, 0.55, 1.6, 4.2, 0.75), () => [0, 0.9, 1]), count = 620;
+    const geo = withColor(blob(2, 0.55, 1.6, 4.2, 0.75), () => [0, 0.9, 1]), count = 620;
     const mesh = new THREE.InstancedMesh(geo, T.material, count); mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.frustumCulled = false;
     let n = 0;
     for (let tries = 0; n < count && tries < count * 12; tries++) {

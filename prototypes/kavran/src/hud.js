@@ -61,14 +61,14 @@ export function createHud(G) {
     el.timer.textContent = R.phase === 'defend' ? Math.ceil(R.defendT) : '';
     // ucus
     el.state.textContent = P.state === 'ground' && !P.grounded ? '' : TEXT.states[P.state] ?? '';
-    el.speed.textContent = `${Math.round(P.vel.length() * 3.6)} km/sa · ${Math.max(0, Math.round(P.agl))} m`;
+    el.speed.textContent = `${Math.round(P.vel.length() * 3.6)} km/sa · ${Math.max(0, Math.round(P.agl))} m${P.surge > 1 ? ' · AKIM +' + Math.round(P.surge * 3.6) : ''}${P.over > 0.5 ? ' · ART YAKICI' : ''}`;
     el.arcFill.style.strokeDashoffset = 126 * (1 - P.pressure / 100); el.arc.classList.toggle('locked', P.boostLocked);
     el.shieldFill.style.width = Math.min(100, P.shield / tune.shield * 100) + '%'; el.armorFill.style.width = (Math.max(0, P.armor) / tune.armor * 100) + '%';
     // silah
-    const mag = W.mag(W.current), other = W.current === 'rifle' ? 'bomb' : 'rifle';
+    const mag = W.mag(W.current), other = W.next();
     el.wName.textContent = TEXT.weapons[W.current];
-    el.wAmmo.innerHTML = W.reloadT > 0 ? `<small>${TEXT.reloading}</small>` : `${W.ammo[W.current]} <small>/ ${mag}</small>`;
-    el.wAlt.textContent = `${TEXT.weapons[other]} ${W.ammo[other]}`;
+    el.wAmmo.innerHTML = W.reloadT > 0 ? `<small>${TEXT.reloading}</small>` : W.charge > 0 ? `<small>${W.charge >= 1 ? TEXT.ready : TEXT.charging}</small> ${Math.round(W.charge * 100)}` : `${Math.ceil(W.ammo[W.current])} <small>/ ${mag}</small>`;
+    el.wAlt.textContent = `${W.order.indexOf(W.current) + 1}/5 · ${TEXT.weapons[other]} ${Math.ceil(W.ammo[other])}`;
     const cd = Math.max(0, W.missileCd); el.missileFill.style.width = ((1 - cd / tune.missileCooldown) * 100) + '%';
     el.missileText.textContent = `${TEXT.weapons.missile} · ${cd > 0 ? Math.ceil(cd) : TEXT.ready}`;
     // nisangah

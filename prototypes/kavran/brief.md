@@ -22,6 +22,7 @@ After play: "karakterimizi nolur daha profesyonel yap böyle animasyon mu olur? 
 After play: "AAA kalitesinde grafik kalitesi istiyorum gerekirse blenderda modelle, VFX ve efektler çok kötü zenginleştir, uçuşu akrobatikleştir zenginleştir"
 
 After play: "oyun güzel hava süzülürken q ve e dodge animasoynlarını ekle, mapi doldur çok boş gözüküyor"
+After play: "hepsini tek tek detaylıca yap, uçuşu daha da eğlenceli ve hızlanabilir hale getir, silah çeşitliliği , boots, silah ateşlemeleri falan onlara gir sonra maine atıp pages'i güncelle"
 
 ## Kaçın
 
@@ -73,6 +74,15 @@ After play: "oyun güzel hava süzülürken q ve e dodge animasoynlarını ekle,
 - [x] Görüntü: kenar yumuşatma, keskinleştirme, renk düzeltme, şok dalgası bükülmesi, itici korları, kanat buharı, hız taneleri, alçak uçuş izi
 - [x] Havada asılıyken Q/E dodge: toplanıp yana tam tur, kanatlar açılır, iz bırakır
 - [x] Harita dolgusu: ot öbekleri, çalılar, çam koruları, kuru ağaçlar, kaya sütunları, taşlar, sazlar, dönen rüzgâr direkleri
+- [x] Hız kademeleri: boost ateşleme tekmesi, basılı tutunca art yakıcı (460 km/sa), halka ve akrobasiden biriken AKIM hızı, ses duvarı patlaması, rüzgâr tünelleri (≈590 km/sa)
+- [x] Beş silah (1–5, tekerlek): tüfek, omuz füzesi, saçma (10 saçma), ray tüfeği (şarj et, delip geçer), ark (zincirleme şimşek); uçarken de ateş; havada ve sapan sonrası hasar çarpanı
+- [x] Bölgeler: tuz düzlüğü, sisli orman, kükürt gölleri, kızıl kayalık, karlı zirveler; her birinin sisi, zemini, bitkisi ayrı
+- [x] Dikey katmanlar: bulut denizi ve üstünde 10 yüzen ada, altta kaburga geçitleri
+- [x] Dev yapılar: Kırık Kule, Gemi Enkazı, Taş Köprü, Dev Rüzgâr Çarkı; şelaleler ve ırmaklar; ufukta halkalı gezegen, ay, yıldızlar
+- [x] Keşif: 6 keşif kulesi (haritayı açar), 40 kayıt ve gizli yer, harita ekranı (M), pusula, işaret koyma (B)
+- [x] Yaşayan dünya: devriyeler, konvoy, ele geçirilen 3 karakol (yeni doğma noktası), gayzer, aşağı akım, gaz cebi, gezen şimşek, yıkılan sütunlar, turda 3 yan hedef
+- [x] Yeni Bekçiler: Arı (dalıp patlar), Taşıyıcı (konvoy)
+- [x] Gün döngüsü (gündüz, akşam, gece), fotoğraf modu (P), kare hızı düşünce çözünürlüğü kendiliğinden düşürme, uzak bitkileri gizleme
 
 ## Kapsam dışı
 

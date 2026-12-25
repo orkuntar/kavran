@@ -56,3 +56,9 @@ iteration_5:   # havada dodge animasyonu, harita dolgusu; elle denetlendi
   boots: pass
   looked: yuksekten harita, yerden duzluk (kaya sutunlari, camlar, calilar), asiliyken dodge ortasi
   not_assessed: [gercek fare ve klavye, kare hizi (ot ve agac sayisi artti), ot obeklerinin yakindan gorunusu, ruzgar direkleri, dusuk kalite ayari]
+iteration_6:   # hiz kademeleri, 3 yeni silah, bolgeler, adalar, yapilar, kesif, yasayan dunya, harita, gun dongusu; elle denetlendi
+  boots: pass
+  measured: {boost_kick_ms: 75, art_yakici_ms: 128, jet_ms: 159, sacma_hasar: 275, ark_zincir: [67, 43], kule: acildi, kayit: alindi, karakol: ele_gecirildi, gayzer: kaldirdi, sutun: yikildi, ari: patladi, pane_fps: 22}
+  fixed: [modelden gelen isiklar goruntuyu beyaza boguyordu, gezegen siyah ciziliyordu, kar platoyu kapliyordu, karakollar yer bulamiyordu, bitkiler kare kare bolundu ve uzakta gizleniyor]
+  looked: yuksekten orman ve kule, bulut ustu, selale, kaburga gecidi, gece, aksam, harita, fotograf modu, figurler sahnesi, dusuk kalite, bitis ekrani
+  not_assessed: [gercek fare ve klavye, gercek ekran kartinda kare hizi, tuz duzlugu ve kizil kayalik yakindan, tas kopru ve cark yakindan, konvoyun yolu sonuna kadar, simsek hucresi hasari, yan hedeflerin on dordu, sesler, bastan sona oynanan tam tur]

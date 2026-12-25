@@ -34,7 +34,7 @@ export function createCameraRig(G) {
     const flying = P.flying(), view = P.aiming && !flying ? VIEWS.aim : VIEWS[P.state] || VIEWS.ground;
     const k = 1 - Math.exp(-dt * (view === VIEWS.aim ? 14 : 5));
     R.dist = lerp(R.dist, view.dist, k); R.height = lerp(R.height, view.height, k);
-    R.fov = lerp(R.fov, view.fov + (flying ? clamp((P.speed - tune.cruiseSpeed) * 0.12, -4, 8) : 0), 1 - Math.exp(-dt * 4));
+    R.fov = lerp(R.fov, view.fov + (flying ? clamp((P.speed - tune.cruiseSpeed) * 0.16, -4, 20) : 0), 1 - Math.exp(-dt * 4));
     const sideGoal = flying || P.state === 'dead' || P.state === 'entry' ? 0 : (P.aiming ? tune.camSide + 0.15 : tune.camSide) * R.shoulder;
     R.side = lerp(R.side, sideGoal, 1 - Math.exp(-dt * 7));
     R.roll = lerp(R.roll, flying ? -P.bank * tune.camBank * Math.PI / 180 : 0, 1 - Math.exp(-dt * 5));

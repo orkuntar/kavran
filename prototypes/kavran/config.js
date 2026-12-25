@@ -10,12 +10,15 @@ export const TUNE = {
   // ---- asili ----
   hoverSpeed: t(13, 6, 24, 1), hoverRise: t(10, 4, 20, 1), hoverSink: t(12, 4, 20, 1), hoverAccel: t(5, 1, 12, 0.5), hoverCost: t(4, 0, 12, 0.5),
   // ---- seyir, boost, dalis ----
-  cruiseSpeed: t(40, 20, 60, 1), cruiseAccel: t(1.6, 0.4, 5, 0.1), cruiseTurn: t(110, 40, 220, 5), cruiseCost: t(2.5, 0, 8, 0.5),
-  boostSpeed: t(66, 40, 100, 1), boostCost: t(14, 4, 30, 1), boostUnlock: t(25, 5, 60, 5),
-  diveSpeed: t(80, 50, 120, 1), diveGain: t(9, 0, 25, 1), divePitch: t(-20, -60, -5, 1), diveTurn: t(75, 30, 160, 5),
+  cruiseSpeed: t(46, 20, 70, 1), cruiseAccel: t(1.6, 0.4, 5, 0.1), cruiseTurn: t(115, 40, 220, 5), cruiseCost: t(2.5, 0, 8, 0.5),
+  boostSpeed: t(78, 40, 110, 1), boostCost: t(13, 4, 30, 1), boostUnlock: t(25, 5, 60, 5), boostAccel: t(2.8, 1, 6, 0.1),
+  // hiz kademeleri: atesleme itisi, art yakici, akim birikimi, ses duvari, ruzgar tuneli
+  boostKick: t(18, 0, 40, 1), kickCost: t(6, 0, 20, 1), kickCooldown: t(1.6, 0.3, 5, 0.1), overSpeed: t(128, 80, 180, 2), overRamp: t(2.6, 0.8, 6, 0.1), overCost: t(0.9, 0, 3, 0.1),
+  surgeStep: t(9, 0, 25, 1), surgeMax: t(48, 0, 90, 2), surgeTime: t(7, 2, 15, 0.5), sonicSpeed: t(104, 70, 150, 2), jetSpeed: t(165, 100, 240, 5), speedCap: t(190, 120, 260, 5),
+  diveSpeed: t(112, 50, 160, 1), diveGain: t(9, 0, 25, 1), divePitch: t(-20, -60, -5, 1), diveTurn: t(75, 30, 160, 5),
   glideSink: t(7, 2, 15, 0.5), glideSpeed: t(14, 6, 30, 1), stunTime: t(0.35, 0, 1, 0.05), crashDamage: t(18, 0, 60, 2),
   windRise: t(20, 5, 40, 1), windGain: t(25, 0, 60, 5),
-  ceiling: t(600, 300, 900, 10), ceilingWarn: t(500, 200, 800, 10), bound: t(1500, 800, 1800, 50),
+  ceiling: t(760, 300, 1000, 10), ceilingWarn: t(700, 200, 950, 10), bound: t(1500, 800, 1800, 50),
   entryHeight: t(1500, 600, 3000, 50), entrySpeed: t(75, 40, 120, 5), entrySteer: t(48, 10, 90, 2), entryEndAgl: t(300, 100, 600, 10),
   // ---- dodge ----
   dodgeDist: t(15, 6, 26, 1), dodgeTime: t(0.3, 0.15, 0.7, 0.01), dodgeIframe: t(0.2, 0, 0.5, 0.01), dodgeCost: t(12, 0, 30, 1), dodgeCooldown: t(0.55, 0.1, 2, 0.05),
@@ -31,8 +34,13 @@ export const TUNE = {
   bombSpeed: t(58, 30, 100, 2), bombGravity: t(14, 0, 30, 1), bombReload: t(2.1, 0.6, 4, 0.1),
   missileDamage: t(45, 10, 120, 5), missileLocks: t(6, 1, 8, 1), missileCooldown: t(12, 3, 30, 1), missileRange: t(260, 100, 500, 10),
   missileCone: t(0.8, 0.5, 0.98, 0.01), missileSpeed: t(55, 20, 100, 5), missileMaxSpeed: t(95, 40, 160, 5), missileTurn: t(420, 120, 720, 20),
+  // ---- yeni silahlar: sacma, ray tufegi, simsek ----
+  shotgunDamage: t(17, 5, 40, 1), shotgunPellets: t(10, 4, 16, 1), shotgunSpread: t(0.055, 0.01, 0.12, 0.005), shotgunMag: t(6, 2, 12, 1), shotgunRate: t(1.5, 0.5, 4, 0.1), shotgunReload: t(1.7, 0.6, 4, 0.1), shotgunRange: t(75, 30, 150, 5),
+  railDamage: t(340, 100, 800, 10), railCharge: t(0.85, 0.3, 2, 0.05), railMag: t(3, 1, 6, 1), railReload: t(2.3, 0.6, 5, 0.1), railRange: t(800, 300, 1200, 20), railWidth: t(1.4, 0.4, 4, 0.1),
+  arcDamage: t(210, 60, 500, 10), arcRange: t(90, 40, 160, 5), arcChains: t(3, 0, 6, 1), arcChainRange: t(24, 8, 50, 2), arcMag: t(100, 40, 200, 10), arcDrain: t(24, 8, 60, 2), arcReload: t(2, 0.6, 5, 0.1),
+  airDamage: t(1.25, 1, 2, 0.05), slingDamage: t(1.5, 1, 3, 0.1),
   // ---- Bekciler ----
-  maxEnemies: t(28, 6, 44, 1), groundTokens: t(2, 1, 6, 1), airTokens: t(2, 1, 6, 1), sightRange: t(120, 40, 250, 10), loseRange: t(280, 120, 500, 10),
+  maxEnemies: t(42, 6, 70, 1), groundTokens: t(2, 1, 6, 1), airTokens: t(2, 1, 6, 1), sightRange: t(120, 40, 250, 10), loseRange: t(280, 120, 500, 10),
   enemyHealth: t(1, 0.3, 3, 0.1), enemyDamage: t(1, 0.3, 3, 0.1),
   // ---- tur ----
   cores: t(3, 1, 3, 1), extractTime: t(2.5, 0.5, 6, 0.1), extractRange: t(8, 3, 20, 1), defendTime: t(90, 20, 180, 5), defendRadius: t(130, 60, 250, 10),
@@ -56,6 +64,7 @@ export const TUNE = {
   rockCount: t(14, 0, 30, 1), wallDist: t(13, 5, 30, 1), wallGain: t(9, 0, 30, 1), hitStop: t(0.07, 0, 0.15, 0.01),
   loopTime: t(1.15, 0.6, 2.5, 0.05), flipTime: t(0.8, 0.4, 2, 0.05), stuntCost: t(10, 0, 30, 1), stuntCooldown: t(0.4, 0, 2, 0.05), brakeSpeed: t(0.5, 0.2, 1, 0.05), brakeTurn: t(2.3, 1, 4, 0.1),
   slingTime: t(1.8, 0, 4, 0.1), chainTime: t(5, 2, 10, 0.5), chainPressure: t(4, 0, 12, 1),
+  dayLength: t(540, 120, 1800, 30),
   alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 
@@ -69,6 +78,8 @@ export const ENEMIES = {
     frontBlock: 0.15, fanEvery: 3, fan: [-0.28, -0.14, 0, 0.14, 0.28], fanLead: 0.85, fanDamage: 0.45, boom: 'L', drop: 50 },
   sapan: { name: 'Sapan', air: true, hp: 60, speed: 16, radius: 1.3, height: 2.3, lift: -1.15, orbit: 26, burst: 3, burstEvery: 1.4, boltSpeed: 70, damage: 6, boom: 'S', drop: 15 },
   yuva: { name: 'Yuva', air: false, still: true, hp: 700, speed: 0, radius: 4.2, height: 6.5, lift: 0, damage: 0, boom: 'L', drop: 60 },
+  ari: { name: 'Arı', kin: 'sapan', tint: 0x7a2a22, air: true, hp: 35, speed: 27, radius: 1.1, height: 1.5, lift: -0.75, damage: 24, blast: 3.4, boom: 'S', drop: 8 },
+  tasiyici: { name: 'Taşıyıcı', kin: 'siper', tint: 0x6a5a2a, convoy: true, air: false, hp: 900, speed: 5.5, radius: 3.6, height: 5.6, lift: 0, damage: 0, boom: 'L', drop: 120 },
   caylak: { name: 'Çaylak', air: true, hp: 350, speed: 46, radius: 3.4, height: 3.6, lift: -1.8, telegraph: 0.8, diveSpeed: 58, damage: 35, circle: 65, cooldown: 3, boom: 'M', drop: 30 },
 };
 
@@ -90,8 +101,8 @@ export const TIERS = {
 
 export const KEYS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dive: 'KeyC', cruise: 'ShiftLeft',
-  dodgeL: 'KeyQ', dodgeR: 'KeyE', loop: 'KeyZ', flip: 'KeyX', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyM', melee: 'KeyV',
-  weapon1: 'Digit1', weapon2: 'Digit2', fire: 'Mouse0', aim: 'Mouse2', pause: 'Escape',
+  dodgeL: 'KeyQ', dodgeR: 'KeyE', loop: 'KeyZ', flip: 'KeyX', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyN', melee: 'KeyV',
+  weapon1: 'Digit1', weapon2: 'Digit2', weapon3: 'Digit3', weapon4: 'Digit4', weapon5: 'Digit5', map: 'KeyM', photo: 'KeyP', mark: 'KeyB', fire: 'Mouse0', aim: 'Mouse2', pause: 'Escape',
 };
 
 export const SETTINGS = { tier: 'yuksek', sens: 1, invertY: false, shake: true, volume: 0.8, muted: false };
@@ -104,6 +115,13 @@ export const POIS = [
   { name: 'İkiz İğne', x: 700, z: -900, h: 84, r1: 70, r2: 210, core: true },
   { name: 'Çıkış Kapısı', x: -900, z: -1000, h: 52, r1: 80, r2: 220, gate: true },
 ];
+// Bolgeler: merkez, yaricap, pus rengi. Arazi rengi, bitki ortusu ve pus buna gore degisir.
+export const BIOMES = [
+  { id: 'salt', name: 'TUZ DÜZLÜĞÜ', x: 250, z: 1250, r: 520, fog: [0.86, 0.86, 0.84] },
+  { id: 'wood', name: 'SİSLİ ORMAN VADİSİ', x: -700, z: 250, r: 520, fog: [0.5, 0.6, 0.52] },
+  { id: 'sulf', name: 'KÜKÜRT GÖLLERİ', x: 1150, z: -300, r: 430, fog: [0.74, 0.72, 0.42] },
+  { id: 'red', name: 'KIZIL KANYON', x: -250, z: -1150, r: 520, fog: [0.82, 0.56, 0.44] },
+];
 export const POOLS = [
   { x: 870, z: 430, r: 34, y: 45 }, { x: 760, z: 590, r: 26, y: 45 }, { x: 905, z: 560, r: 20, y: 45 }, { x: 690, z: 420, r: 22, y: 45 },
   { x: -120, z: 380, r: 40, y: 0 }, { x: 250, z: -330, r: 30, y: 0 }, { x: -620, z: 250, r: 28, y: 0 }, { x: 220, z: 1010, r: 36, y: 0 },
@@ -113,19 +131,56 @@ export const WINDS = [
   { x: 1050, z: -150, r: 16 }, { x: 300, z: 760, r: 16 }, { x: -1150, z: -250, r: 16 },
 ];
 
+// Kayitlar: bulundukca sirayla okunur
+export const LORE = [
+  'Rüzgâr burada hiç durmaz. Biz durduk; hatamız buydu.',
+  'İlk çekirdeği söktüğümüzde gökyüzü bir an sustu. Sonra Bekçiler uyandı.',
+  'Basınç çekirdekleri makine değil. Büyüyorlar. Kökleri var.',
+  'Gemi düştüğünde yarısı vadide kaldı, yarısı hâlâ yanıyor diyorlar.',
+  'Kule, fırtınayı dinlemek için yapıldı. Fırtına da kuleyi dinliyordu.',
+  'Bekçiler bizi öldürmek istemiyor. Yalnızca çekirdekleri geri istiyorlar.',
+  'Tuz düzlüğü bir zamanlar denizdi. Rüzgâr suyu da aldı.',
+  'Ormana giren sisin içinde sesler duyar. Hepsi kendi sesidir.',
+  'Kükürt göllerinin üstünde uçma. Basınç orada nefes alamaz.',
+  'Adalar bulutların üstünde nasıl duruyor? Altlarında çekirdek var. Dokunma.',
+  'Kaburgalar bir hayvana ait değil. Bir gemiye ait. Canlı bir gemiye.',
+  'Kapıyı açan çıkar. Kapıyı kapatan kalır. Sonuncumuz kapattı.',
+  'Yuva gördüğünde uzaktan vur. Yakından bakarsan o da sana bakar.',
+  'Çark döndükçe vadi nefes alır. Durduğu gün hepimiz gideriz.',
+  'Gök taşları düşmüyor. Geri dönüyorlar.',
+  'Akım halkalarını biz kurmadık. Biz yalnızca içinden geçmeyi öğrendik.',
+  'Hızlandıkça gezegen seni sever. Yavaşlarsan fark eder.',
+  'Köprünün altından ilk geçen pilotun adı hâlâ taşa kazılı. Okunmuyor.',
+  'Gece, çekirdekler şarkı söyler. Kulaklığını çıkar, duyarsın.',
+  'Şelalenin arkasına saklandım. Üç gün. Bekçiler suyu sevmiyor.',
+  'Son kayıt bu. Zırhı bırakıyorum. Bulan uçsun.',
+];
+// Yan hedefler: her turda rastgele ucu secilir
+export const QUESTS = [
+  { key: 'air', n: 3, text: 'Yere değmeden 3 Bekçi öldür' }, { key: 'race', n: 1, text: 'Bir akım yarışı kazan' }, { key: 'logs', n: 4, text: '4 kayıt bul' },
+  { key: 'chain', n: 4, text: '4’lü akrobasi zinciri yap' }, { key: 'tower', n: 2, text: '2 keşif kulesi aç' }, { key: 'sonic', n: 3, text: 'Ses duvarını 3 kez aş' },
+  { key: 'convoy', n: 1, text: 'Konvoyu vur' }, { key: 'outpost', n: 1, text: 'Bir karakol ele geçir' }, { key: 'pillar', n: 2, text: '2 çatlak sütunu yık' },
+  { key: 'jet', n: 2, text: '2 rüzgâr tünelini baştan sona sür' }, { key: 'speed', n: 520, text: '520 km/sa hıza ulaş' }, { key: 'secret', n: 2, text: '2 gizli yer bul' },
+  { key: 'tunnel', n: 1, text: 'Bir kaburga geçidinden uç' }, { key: 'nest', n: 1, text: 'Bir yuva yık' },
+];
+
 // Metinler: ilk dil Turkce
 export const TEXT = {
   title: 'KAVRAN', sub: 'Rüzgâr gezegeni', play: 'ATLA', settings: 'AYARLAR', back: 'GERİ', resume: 'DEVAM', toMenu: 'ANA MENÜ', again: 'YENİDEN İN',
   paused: 'DURAKLATILDI', loading: 'Yükleniyor', win: 'KALKIŞ BAŞARILI',
   states: { ground: 'YER', hover: 'ASILI', cruise: 'SEYİR', boost: 'BOOST', dive: 'DALIŞ', glide: 'SÜZÜLME', entry: 'ATMOSFER İNİŞİ', dead: '' },
-  weapons: { rifle: 'TÜFEK', bomb: 'BOMBA ATAR', missile: 'OMUZ FÜZESİ' },
+  weapons: { rifle: 'TÜFEK', bomb: 'BOMBA ATAR', shotgun: 'SAÇMA', rail: 'RAY TÜFEĞİ', arc: 'ŞİMŞEK', missile: 'OMUZ FÜZESİ' }, charging: 'DOLUYOR', pierce: 'DELİP GEÇTİ',
   objEntry: 'İniş yönünü seç', objCores: 'Basınç çekirdeklerini sök', objGate: 'Kapı açık: çık ya da kalan çekirdekleri al',
   objDefend: 'Kapıyı savun', objLaunch: 'Kapıda kalkışı başlat',
   extract: 'Çekirdeği sök', gateStart: 'Çıkış savunmasını başlat', gateLaunch: 'Kalkış', needCore: 'Kapı ilk çekirdekle açılır',
   coreTaken: 'ÇEKİRDEK SÖKÜLDÜ · Bekçi baskısı arttı', gateOpen: 'ÇIKIŞ KAPISI AÇILDI', outside: 'Kapıya geri dön',
   boostLocked: 'Boost kilitli', ceiling: 'YÜKSEK HAVA AKIMI', storm: 'KUM FIRTINASI · geri dön', noFire: 'Bu hızda yalnızca füze', noTarget: 'Hedef yok',
   crash: 'ÇARPMA', reloading: 'ŞARJÖR', ready: 'HAZIR', perfect: 'TAM ZAMANINDA',
-  ring: 'AKIM', skim: 'SIYIRMA · basınç doluyor', slam: 'ÇARPMA DALGASI', shard: 'YANKI',
+  sonic: 'SES DUVARI AŞILDI', pillar: 'SÜTUN ÇÖKTÜ', tower: 'KEŞİF KULESİ AÇILDI · çevre haritaya işlendi', towerName: 'Keşif kulesi', jet: 'RÜZGÂR TÜNELİ', jetDone: 'TÜNEL SÜRÜŞÜ', ribs: 'KABURGA GEÇİDİ',
+  secret: 'GİZLİ YER BULUNDU', log: 'KAYIT', logName: 'Kayıt', capture: 'Karakolu ele geçir', captured: 'KARAKOL ELE GEÇİRİLDİ · yeniden doğma ve ikmal noktası', guards: 'Karakol Bekçisi kaldı:', convoy: 'KONVOY VURULDU · ikmal ve +300',
+  geyser: 'GAYZER', draft: 'HAVA BOŞLUĞU · aşağı çekiyor', gas: 'GAZ CEBİ · basınç düşüyor', cell: 'ŞİMŞEK FIRTINASI', cellName: 'Şimşek', quests: 'YAN HEDEFLER', questDone: 'YAN HEDEF TAMAM', wayName: 'İşaret',
+  mapHint: 'Fare: imleç · Sol tık: işaret koy / kaldır · M: kapat', photo: 'FOTOĞRAF MODU · WASD, Boşluk, C: hareket · Shift: hızlı · P: çık',
+  endLogs: 'Kayıt', endSecrets: 'Gizli yer', endTowers: 'Keşif kulesi', endOutposts: 'Karakol', endTop: 'En yüksek hız', endQuests: 'Yan hedef', ring: 'AKIM', skim: 'SIYIRMA · basınç doluyor', slam: 'ÇARPMA DALGASI', shard: 'YANKI',
   arch: 'KEMER GEÇİŞİ', crystal: 'BASINÇ KRİSTALİ', cache: 'İkmal sandığını aç', cacheGot: 'İKMAL · zırh onarıldı, cephane doldu', nestDown: 'YUVA YIKILDI · hasar +%10',
   streak: 'SERİ', alarm: 'ALARM', elite: 'ZIRHLI BEKÇİ', melee: 'TEKME', perks: ['ŞARJÖR GENİŞLEDİ', 'BOOST UCUZLADI', 'KALKAN GÜÇLENDİ'],
   race: 'YARIŞ', raceStart: 'Akım yarışı', raceGo: 'YARIŞ BAŞLADI', raceWon: 'YARIŞ TAMAM', raceLost: 'Süre doldu', storm: 'KUM FIRTINASI: görüş düştü, Bekçiler geç fark eder', stormEnd: 'Fırtına dindi',
@@ -134,10 +189,10 @@ export const TEXT = {
   endPoints: 'Toplam puan', endBest: 'En iyi', endNests: 'Yuva', endStreak: 'En uzun seri',
   endCores: 'Çekirdek', endScore: 'Puan', endTime: 'Süre', endKills: 'Bekçi', endDeaths: 'Ölüm', endRings: 'Akım halkası', endShards: 'Yankı',
   controls: [
-    ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Zıpla · havada asılı kal ve yüksel · seyirde boost'],
+    ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Zıpla · havada asılı kal ve yüksel · seyirde boost; basılı tuttukça art yakıcı'],
     ['Shift', 'Seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge · uçarken varil dönüşü'], ['Z', 'Uçarken takla (dikey halka)'], ['X', 'Uçarken ters dönüş (yarım halka, 180°)'], ['S', 'Uçarken hava freni: keskin dönüş'],
-    ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2', 'Tüfek / bomba atar'], ['F', 'Omuz füzesi'], ['V', 'Yakın dövüş tekmesi'], ['R', 'Şarjör'],
-    ['G', 'Etkileşim (basılı tut)'], ['H', 'Kamerayı karşı omuza al'], ['M', 'Sesi kapat'], ['Esc', 'Duraklat'],
+    ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2 / 3 / 4 / 5', 'Tüfek / bomba atar / saçma / ray tüfeği (basılı tut, bırak) / şimşek'], ['F', 'Omuz füzesi'], ['V', 'Yakın dövüş tekmesi'], ['R', 'Şarjör'],
+    ['G', 'Etkileşim (basılı tut)'], ['B', 'Baktığın yere işaret koy'], ['H', 'Kamerayı karşı omuza al'], ['M', 'Harita (fareyle imleç, sol tık işaret)'], ['P', 'Fotoğraf modu'], ['N', 'Sesi kapat'], ['Esc', 'Duraklat'],
   ],
   tierLabel: 'Grafik', sensLabel: 'Fare hassasiyeti', invertLabel: 'Dikey ekseni çevir', shakeLabel: 'Kamera sarsıntısı', volumeLabel: 'Ses', on: 'Açık', off: 'Kapalı',
 };

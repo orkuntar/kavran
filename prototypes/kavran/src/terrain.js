@@ -1,6 +1,6 @@
 // KAVRAN - arazi: basamakli kanyon yukseklik alani, fotograf dokulu kaya ve kum, carpisma sorgulari
 import * as THREE from 'three';
-import { POIS, POOLS } from '../config.js';
+import { POIS, POOLS, BIOMES } from '../config.js';
 
 // ---------- gurultu ----------
 function hash(x, z) {
@@ -43,6 +43,10 @@ function rawHeight(x, z) {
   const m = Math.max(Math.abs(x), Math.abs(z));
   h += smooth(1480, 1820, m) * 230 * (0.55 + 0.6 * fbm(x * 0.002 + 5, z * 0.002 + 9, 3)); // cevre daglari
   h -= smooth(2500, 3600, m) * 170;
+  { // tuz duzlugu: genis, duz bir taban
+    const b = BIOMES[0], d = Math.hypot(x - b.x, z - b.z);
+    if (d < b.r * 0.9) { if (b.y === undefined) b.y = Math.round(baseHeight(b.x, b.z)); h = lerp(h, b.y + (fbm(x * 0.03, z * 0.03, 2) - 0.5) * 1.2, (1 - smooth(b.r * 0.42, b.r * 0.9, d)) * 0.92); }
+  }
   for (const p of POIS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r2) h = lerp(h, p.h, 1 - smooth(p.r1, p.r2, d)); }
   for (const p of POOLS) {
     const d = Math.hypot(x - p.x, z - p.z);
@@ -95,6 +99,7 @@ function rockMaterial(tex, textures) {
     uSandD: { value: textures.sandD }, uSandN: { value: textures.sandN }, uSandM: { value: textures.sandM },
     uSand: { value: new THREE.Color(0xdcc49c) }, uRockA: { value: new THREE.Color(0xe7d6b6) }, uRockB: { value: new THREE.Color(0xbd8a63) },
     uRockC: { value: new THREE.Color(0x8a664f) }, uTrav: { value: new THREE.Color(0xd6c096) }, uVarnish: { value: new THREE.Color(0x4f3d31) },
+    uTime: { value: 0 }, uBio: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -110,7 +115,8 @@ function rockMaterial(tex, textures) {
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
         varying vec3 vWPos; varying vec3 vWNormal;
         uniform sampler2D uNoise, uNorm, uRockD, uRockN, uRockM, uSandD, uSandN, uSandM;
-        uniform vec3 uSand, uRockA, uRockB, uRockC, uTrav, uVarnish;
+        uniform vec3 uSand, uRockA, uRockB, uRockC, uTrav, uVarnish; uniform float uTime; uniform vec4 uBio[4];
+        float kvBio(vec4 b, vec2 p, float n){ return 1.0 - smoothstep(b.z * 0.72, b.z, length(p - b.xy) + (n - 0.5) * b.z * 0.5); }
         vec4 kvTri(sampler2D t, vec3 p, vec3 bw){ return texture2D(t, p.zy) * bw.x + texture2D(t, p.xz) * bw.y + texture2D(t, p.xy) * bw.z; }
         vec3 kvTriN(sampler2D t, vec3 p, vec3 bw){
           vec3 tx = texture2D(t, p.zy).xyz * 2.0 - 1.0, ty = texture2D(t, p.xz).xyz * 2.0 - 1.0, tz = texture2D(t, p.xy).xyz * 2.0 - 1.0;
@@ -138,6 +144,23 @@ function rockMaterial(tex, textures) {
         float kvSl = dot(sandT, vec3(0.3, 0.5, 0.2));
         vec3 sand = mix(sandT * 1.2, uSand * (0.35 + kvSl * 2.2), 0.5) * (0.85 + 0.3 * nA.g);
         vec3 kvCol = mix(sand, rock, rockK);
+        // ---- bolgeler: tuz duzlugu, orman vadisi, kukurt golleri, kizil kanyon; yukseklerde kar ----
+        float bSalt = kvBio(uBio[0], vWPos.xz, nA.r), bWood = kvBio(uBio[1], vWPos.xz, nA.g), bSulf = kvBio(uBio[2], vWPos.xz, nA.b), bRed = kvBio(uBio[3], vWPos.xz, nA.r);
+        float kvG = dot(kvCol, vec3(0.3, 0.5, 0.2));
+        float crack = smoothstep(0.035, 0.0, abs(texture2D(uNoise, vWPos.xz * 0.021).b - 0.5)) * (1.0 - kvFar);
+        kvCol = mix(kvCol, vec3(0.86, 0.84, 0.8) * (0.55 + kvG * 1.1) * (1.0 - crack * 0.45), bSalt * (1.0 - rockK * 0.55));
+        kvCol = mix(kvCol, mix(vec3(0.16, 0.21, 0.09), vec3(0.25, 0.2, 0.12), nB.g) * (0.5 + kvG * 2.2), bWood * (1.0 - rockK * 0.75));
+        kvCol = mix(kvCol, mix(vec3(0.62, 0.56, 0.16), vec3(0.34, 0.4, 0.2), nB.r) * (0.5 + kvG * 1.7), bSulf * 0.8);
+        kvCol = mix(kvCol, kvCol * vec3(1.28, 0.74, 0.6), bRed * 0.75);
+        // kum dalgalari ve cakil: yakinda zemine ayrinti
+        float ripple = sin((vWPos.x * 0.8 + vWPos.z * 0.45) * 2.2 + nA.g * 14.0) * 0.5 + 0.5;
+        float pebble = smoothstep(0.71, 0.78, texture2D(uNoise, vWPos.xz * 0.37).g);
+        kvCol *= 1.0 - (1.0 - rockK) * (1.0 - kvFar) * (ripple * 0.1 * (1.0 - bWood) + pebble * 0.3);
+        float snow = smoothstep(221.0, 231.0, vWPos.y + (nB.r - 0.5) * 8.0 + (nA.b - 0.5) * 12.0) * smoothstep(0.42, 0.12, slope);
+        kvCol = mix(kvCol, vec3(0.9, 0.93, 0.98) * (0.75 + kvG * 0.5), snow);
+        // bulut golgeleri: yavasca kayar
+        float cloudSh = smoothstep(0.52, 0.7, texture2D(uNoise, vWPos.xz * 0.00042 + vec2(uTime * 0.0021, uTime * 0.0012)).r);
+        kvCol *= 1.0 - cloudSh * 0.3;
         #ifdef USE_COLOR
           kvCol = mix(kvCol, uTrav * (0.2 + mix(kvSl, kvLum, rockK) * 0.95), vColor.r * 0.6);
           kvCol *= mix(0.5, 1.0, vColor.b) * mix(0.6, 1.0, vColor.g);
@@ -155,6 +178,7 @@ function rockMaterial(tex, textures) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, kvMist);
         #include <fog_fragment>`);
   };
+  mat.userData.uniforms = uniforms;
   return mat;
 }
 
@@ -224,6 +248,15 @@ export function createTerrain(scene, textures, sunDir) {
     const list = T.grid.get(Math.floor(x / 100) * 1000 + Math.floor(z / 100)); if (!list) return null;
     for (const c of list) { if (y > c.top || y < c.base - 3) continue; const dx = x - c.x, dz = z - c.z, rr = c.r + r; if (dx * dx + dz * dz < rr * rr) return c; }
     return null;
+  };
+  T.removeCollider = (c) => { T.colliders = T.colliders.filter((o) => o !== c); for (const list of T.grid.values()) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); } };
+  // platformlar: ustune inilebilen duz tepeler (yuzen adalar, kuleler)
+  T.platforms = [];
+  T.addPlatform = (x, z, r, y) => { const p = { x, z, r, y }; T.platforms.push(p); return p; };
+  T.floorAt = (x, y, z) => {
+    let g = T.groundAt(x, z);
+    for (const p of T.platforms) { if (y < p.y - 2.5 || p.y < g) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < p.r * p.r) g = p.y; }
+    return g;
   };
   T.solid = (x, y, z) => y < T.heightAt(x, z) || !!T.hitCollider(x, y, z);
   // isin: once kaba adim, sonra ikiye bolerek carpma uzakligi; carpmazsa -1

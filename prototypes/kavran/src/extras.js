@@ -71,7 +71,7 @@ export function createExtras(G) {
       if (Math.abs(along) < Math.max(2.5, P.vel.length() * h * 2) && off2 < (R + 0.5) * (R + 0.5)) {
         r.cool = tune.ringRespawn; r.mesh.visible = false; X.combo = X.comboT > 0 ? X.combo + 1 : 1; X.comboT = tune.comboTime; X.ringsGot++; X.bestCombo = Math.max(X.bestCombo, X.combo);
         P.pressure = Math.min(100, P.pressure + tune.ringPressure + X.combo * tune.comboPressure); P.boostLocked = false;
-        if (flying) P.speed = Math.min(tune.diveSpeed, P.speed + tune.ringSpeed);
+        if (flying) P.addSurge(tune.surgeStep);
         G.fx.ring(r.pos, R * 1.4, 0.5, r.normal, 0x7fd8ff); G.fx.sparks(r.pos, 14, [0.5, 0.85, 1], 18, 0.6, 0); G.audio.pick(); G.rig.shake(0.1);
         G.hud.combo(X.combo);
       }
@@ -82,7 +82,7 @@ export function createExtras(G) {
       if (!active || !flying) continue;
       tmp.copy(P.pos).setY(P.pos.y + 1).sub(a.pos); const along = tmp.dot(a.normal), off2 = tmp.lengthSq() - along * along;
       if (Math.abs(along) < Math.max(2.5, P.speed * h * 2) && off2 < a.r * a.r) {
-        a.cool = 6; X.archesGot++; P.pressure = Math.min(100, P.pressure + tune.archPressure); P.boostLocked = false; P.speed = Math.min(tune.diveSpeed, P.speed + tune.archSpeed);
+        a.cool = 6; X.archesGot++; P.pressure = Math.min(100, P.pressure + tune.archPressure); P.boostLocked = false; P.addSurge(tune.surgeStep * 1.3);
         G.fx.ring(a.pos, a.r, 0.6, a.normal, 0xffd9a0); G.audio.core(); G.rig.shake(0.2); G.hud.toast(TEXT.arch, 'gold'); G.round.addPoints(150);
       }
     }
