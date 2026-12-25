@@ -4,6 +4,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FLIGHT as F, DODGE, PLAYER, T } from './data.js';
 
+// klibin ustune eklenen kemik acilari (radyan, kemigin yerel x, y, z ekseni)
+const POSE_BONES = ['Head', 'Neck', 'Torso', 'UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R'];
+const POSES = { fly: { Head: [-1.0, 0, 0], Neck: [-0.3, 0, 0] }, boost: {}, hover: {} };
+// ucus duruslari: modelin kendi kliplerinden dondurulmus kareler [klip, saniye]
+const FRAMES = { cruise: ['Walk', 0.2], boost: ['Walk', 0.9], dive: ['Walk', 0.55], entry: ['Walk', 0.55], hover: ['Walk', 1.2] };
+const pe = new THREE.Euler(), pq = new THREE.Quaternion();
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const appr = (cur, tgt, t, dt) => cur + (tgt - cur) * (1 - Math.exp(-dt * 3 / t));
 
@@ -89,12 +95,26 @@ function buildArmor(G) {
     // tufek sag ele; namlu ucu ve fuze yuvasi yeniden baglanir
     const hand = bone('Wrist.R'), gun = new THREE.Group(); attach(hand, gun); gun.rotation.x = -Math.PI / 2;
     const gb = box(0.06, 0.13, 0.42, anth, 0, 0, 0.1, gun); cyl(0.018, 0.018, 0.36, anth, 0, 0.025, 0.48, gun, 8).rotation.x = Math.PI / 2; box(0.045, 0.16, 0.07, anth, 0, -0.12, 0.06, gun); box(0.05, 0.09, 0.2, rust, 0, 0.0, -0.18, gun);
+    // namlu alevi
+    const flash = new THREE.Group(), fmat = new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const fc = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8, 1, true), fmat); fc.rotation.x = -Math.PI / 2; fc.position.z = 0.2; flash.add(fc);
+    for (let i = 0; i < 3; i++) { const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.09), fmat); fp.rotation.z = i * 1.047; flash.add(fp); }
+    flash.visible = false; muzzle.add(flash); A.flash = flash;
+    // gercek tufek modeli (CC0); yuklenince kodla cizilen tufek gizlenir
+    new GLTFLoader().load('assets/models/rifle.glb', (gg) => {
+      const go = gg.scene; go.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(go), sz = b.getSize(new V3()), c = b.getCenter(new V3()), k = 0.78 / Math.max(sz.x, sz.y, sz.z);
+      const gm = { Main: rust, White: bone2 }; go.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.material = gm[q.material.name] || anth; } });
+      gun.children.forEach((q) => { if (q.isMesh) q.visible = false; });
+      const inner = new THREE.Group(); go.position.sub(c); inner.add(go); inner.scale.setScalar(k); inner.rotation.y = -Math.PI / 2; inner.position.set(0, 0.03, 0.16); gun.add(inner);
+      muzzle.position.set(0, 0.05, 0.57);
+    });
     A.gun = gun; gun.add(muzzle); muzzle.position.set(0, 0.025, 0.68); muzzle.scale.setScalar(1);
     pack.add(pod); pod.position.set(0.22, 0.42, -0.2);
     const mixer = new THREE.AnimationMixer(o), acts = {};
     for (const c of g.animations) { const n = c.name.split('|').pop(); c.tracks = c.tracks.filter((t) => !/^Root\.position/.test(t.name)); acts[n] = mixer.clipAction(c); }
     acts.Death.setLoop(THREE.LoopOnce); acts.Death.clampWhenFinished = true;
-    A.rig = { mixer, acts, cur: null, o, hand, chestB, headB, neckB: bone('Neck'), look: 0 };
+    const B = {}; for (const n of POSE_BONES) B[n] = bone(n);
+    A.POSES = POSES; A.FRAMES = FRAMES; A.rig = { mixer, acts, cur: null, o, hand, chestB, B, w: { fly: 0, hover: 0, boost: 0 } };
   });
   return A;
 }
@@ -141,19 +161,19 @@ export function createPlayer(G) {
       G.shake(0.7); G.audio.stun(); G.msg(T.stunned); G.fx.spark(P.center(tmp), 14); G.fx.puff(tmp, 5, 2.5, [0.75, 0.66, 0.52], 0.4);
     }
   }
-  function tryDodge() {
+  function tryDodge(dirSide = 0) {
     if (P.dodgeCd > 0 || P.stun > 0 || P.state === 'entry') return;
     const fl = P.flying(), D = fl ? DODGE.roll : DODGE.thrust;
     if (P.pressure < D.cost) { G.audio.ui(false); return; }
     if (fl) {
-      const side = I.moveX < -0.2 ? -1 : I.moveX > 0.2 ? 1 : P.rollSide; P.rollSide = side;
+      const side = dirSide || (I.moveX < -0.2 ? -1 : I.moveX > 0.2 ? 1 : P.rollSide); P.rollSide = side;
       const y = Math.atan2(P.dir.x, P.dir.z); tmp.set(-Math.cos(y), 0, Math.sin(y));
       P.dodgeVel.copy(tmp).multiplyScalar(side * D.dist / D.time);
       if (P.state === 'boost') { setState('cruise'); P.speed = Math.min(P.speed, F.cruiseSpeed); } // boostta dodge seyir hizina indirir
       P.rollAnim = side;
     } else {
-      if (wish.lengthSq() > 0.04) tmp.copy(wish).normalize(); else tmp.copy(fwd).negate();
-      P.dodgeVel.copy(tmp).multiplyScalar(D.dist / D.time); P.rollAnim = 0;
+      if (dirSide) tmp.copy(right).multiplyScalar(dirSide); else if (wish.lengthSq() > 0.04) tmp.copy(wish).normalize(); else tmp.copy(fwd).negate();
+      P.dodgeVel.copy(tmp).multiplyScalar(D.dist / D.time); P.rollAnim = 0; P.lean = dirSide;
     }
     P.dodgeT = P.dodgeDur = D.time; P.iframe = D.iframe; P.dodgeCd = D.time + D.cooldown; P.pressure -= D.cost; P.dodgeCost = D.cost;
     P.dodgeStart = G.time; P.refunded = false; G.audio.dodge();
@@ -162,6 +182,7 @@ export function createPlayer(G) {
 
   P.damage = (amt, from) => {
     if (P.state === 'dead' || P.state === 'entry' || G.state !== 'play') return false;
+    if (P.iframe <= 0) P.hurtT = 0.3;
     if (P.iframe > 0) {
       if (!P.refunded && G.time - P.dodgeStart <= DODGE.perfect) { P.pressure = Math.min(100, P.pressure + P.dodgeCost); P.refunded = true; G.msg(T.perfect, 'good'); G.audio.pick(); }
       return false;
@@ -203,8 +224,8 @@ export function createPlayer(G) {
       if (P.agl < F.entryEndAgl) { P.speed = P.vel.length(); P.dir.copy(P.vel).normalize(); setState('cruise'); G.onEntryEnd(); }
       animate(dt); return;
     }
-    if (P.stun > 0) { P.stun -= dt; I.consume('jump'); I.consume('dodge'); I.consume('cruise'); animate(dt); return; }
-    if (I.consume('dodge')) tryDodge();
+    if (P.stun > 0) { P.stun -= dt; I.consume('jump'); I.consume('dodge'); I.consume('dodgeL'); I.consume('dodgeR'); I.consume('cruise'); animate(dt); return; }
+    if (I.consume('dodgeL')) tryDodge(-1); else if (I.consume('dodgeR')) tryDodge(1); else if (I.consume('dodge')) tryDodge(0); // Q sola, E saga; oyun kolu yon cubuguna gore
     const hold = G.settings.cruiseHold;
 
     if (P.state === 'ground') {
@@ -338,17 +359,35 @@ export function createPlayer(G) {
     const rig = A.rig;
     if (rig) { // iskelet animasyonu: duruma gore klip sec, yumusak gecis yap
       const run = clamp(speedH / F.groundSpeed, 0, 1), shoot = P.firingT > 0;
-      let n = 'Idle_Gun', ts = 1;
+      let n = 'Idle_Gun', ts = 1, hold = -1;
+      P.hurtT = (P.hurtT || 0) - dt;
       if (st === 'dead') n = 'Death';
-      else if (fl || st === 'entry') { n = 'Idle_Neutral'; ts = 0.4; }
+      else if (fl || st === 'entry') { n = FRAMES[st][0]; ts = 0; hold = FRAMES[st][1]; }
+      else if (P.hurtT > 0 && (st === 'ground' || st === 'hover')) n = 'HitRecieve';
+      else if (st === 'ground' && P.grounded && G.round && G.round.hold > 0) n = 'Interact';
       else if (st === 'ground' && P.grounded && run > 0.15) { n = shoot ? 'Run_Shoot' : 'Run'; ts = 0.7 + run * 0.5; }
       else if (shoot) n = 'Idle_Gun_Shoot'; else if (P.aiming) n = 'Idle_Gun_Pointing';
-      const a = rig.acts[n] || rig.acts.Idle;
+      else if (st === 'hover' || (st === 'ground' && !P.grounded)) { n = FRAMES.hover[0]; ts = 0; hold = FRAMES.hover[1]; }
+      const key = hold >= 0 ? n + '@' + st : n; if (hold >= 0 && !rig.acts[key]) rig.acts[key] = rig.mixer.clipAction(rig.acts[n].getClip().clone()); // dondurulmus kare icin ayri eylem
+      const a = rig.acts[key] || rig.acts.Idle;
       if (rig.cur !== a) { a.reset().setEffectiveWeight(1).play(); if (rig.cur) rig.cur.crossFadeTo(a, n === 'Idle_Gun_Shoot' || n === 'Run_Shoot' ? 0.06 : 0.18, false); rig.cur = a; }
-      a.timeScale = ts; rig.mixer.update(dt);
-      rig.look = appr(rig.look, fl || st === 'entry' ? 1 : 0, 0.25, dt); // ucarken bas ileri bakar
-      if (rig.look > 0.01) { rig.headB.rotateX(-0.75 * rig.look); if (rig.neckB) rig.neckB.rotateX(-0.45 * rig.look); }
-      if (A.gun) A.gun.visible = !(fl || st === 'entry');
+      a.timeScale = ts; if (hold >= 0) a.time = hold + Math.sin(t * 1.3) * 0.05; rig.mixer.update(dt);
+      // duruma ozel durus: klibin ustune kemik acilari eklenir (ucus, boost, asili kalma)
+      const w = rig.w, flyOn = fl || st === 'entry';
+      w.fly = appr(w.fly, flyOn ? 1 : 0, 0.22, dt); w.boost = appr(w.boost, st === 'boost' || st === 'dive' ? 1 : 0, 0.25, dt); w.hover = appr(w.hover, st === 'hover' ? 1 : 0, 0.25, dt);
+      const sway = Math.sin(t * 2.3) * 0.06, lean = P.dodgeT > 0 && !P.rollAnim ? (P.lean || 0) * Math.sin((1 - P.dodgeT / P.dodgeDur) * Math.PI) : 0;
+      for (const n of POSE_BONES) { const b = rig.B[n]; if (!b) continue; const f = POSES.fly[n], bo = POSES.boost[n], h = POSES.hover[n];
+        let x = 0, y = 0, z = 0;
+        if (f) { x += f[0] * w.fly; y += f[1] * w.fly; z += f[2] * w.fly; } if (bo) { x += bo[0] * w.boost; y += bo[1] * w.boost; z += bo[2] * w.boost; } if (h) { x += h[0] * w.hover; y += h[1] * w.hover; z += h[2] * w.hover; }
+        if (n.startsWith('LowerLeg')) x += sway * (w.fly + w.hover) * (n.endsWith('L') ? 1 : -1);
+        if (x || y || z) { pe.set(x, y, z); b.quaternion.multiply(pq.setFromEuler(pe)); } }
+      if (lean) A.tilt.rotation.z += -lean * 0.5;
+      if (A.gun) { // tufek: ucusta gizli, ateste geri teper, sarjorde egilir, namlu alevi parlar
+        A.gun.visible = !(fl || st === 'entry'); const gs = A.gun.scale.x, rel = G.combat && G.combat.reloadT > 0 ? Math.sin(Math.min(1, G.combat.reloadT) * Math.PI) : 0;
+        A.gun.position.set(0, -P.recoil * 0.035 * gs, 0); A.gun.rotation.set(-Math.PI / 2 - P.recoil * 0.06, 0, rel * 0.9);
+        P.flashT = (P.flashT || 0) - dt; A.flash.visible = P.flashT > 0 && A.gun.visible;
+        if (A.flash.visible) { A.flash.rotation.z = Math.random() * 6.28; A.flash.scale.setScalar(0.7 + Math.random() * 0.8); }
+      }
       A.tilt.position.y = 1.07;
     }
     A.root.updateMatrixWorld(true);

@@ -12,13 +12,20 @@ Rüzgâr gezegeninde geçen, tarayıcıda çalışan üçüncü şahıs uçuş v
 | Zıpla, yüksel, seyirde boost | Boşluk |
 | Seyir aç / kapa | Shift |
 | Alçal, basılı tut: dalış | C |
-| Dodge | Q |
+| Sola / sağa dodge | Q / E |
 | Ateş / nişan | Sol tık / Sağ tık |
 | Tüfek / bomba atar | 1 / 2 |
 | Omuz füzesi | F |
 | Şarjör | R |
-| Etkileşim (basılı tut) | E |
+| Etkileşim (basılı tut) | G |
 | Duraklat | Esc |
+
+## Uçuş ve dünya özellikleri
+
+- **Akım halkaları:** içinden geçince basınç ve hız verir; art arda geçince zincir büyür.
+- **Yer sıyırma:** yere 10 m'den yakın ve hızlı uçmak basıncı doldurur.
+- **Çarpma dalgası:** dalıştan yere hızlı iniş çevredeki Bekçilere hasar verir.
+- **Yankılar:** tepelere saklı 12 parça; her biri kalkanı ve basıncı doldurur.
 
 ## Yerelde çalıştırma
 

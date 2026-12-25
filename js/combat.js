@@ -165,7 +165,7 @@ export function createCombat(G) {
       G.fx.spark(hitP, kind === 'block' ? 3 : 6, kind === 'weak' ? [1, 0.5, 0.2] : [1, 0.85, 0.6], 9); C.hurt(h.e, dmg, kind);
     } else if (t < w.range) { G.fx.spark(hitP, 3, [1, 0.85, 0.6], 6); G.fx.puff(hitP, 2, 0.8, [0.75, 0.66, 0.52], 0.4); }
     C.ammo.rifle--; C.fireCd = 60 / w.rpm; C.spread = Math.min(w.spreadMax, C.spread + w.spreadGrow);
-    G.cam.pitch += w.kick * (0.6 + Math.random() * 0.8); G.cam.yaw += rnd(w.kick * 0.5); P.firingT = 0.5; P.recoil = 1; G.audio.shot('rifle');
+    G.cam.pitch += w.kick * (0.6 + Math.random() * 0.8); G.cam.yaw += rnd(w.kick * 0.5); P.firingT = 0.5; P.recoil = 1; P.flashT = 0.05; G.fx.light(muz, 0x9fd8ff, 14, 0.06); G.audio.shot('rifle');
   }
   function fireLauncher() {
     const w = WP.launcher, P = G.player; camRay();
@@ -173,7 +173,7 @@ export function createCombat(G) {
     P.muzzle(muz); const d = hitP.sub(muz).normalize(); d.y += 0.03; d.normalize();
     const mesh = new THREE.Mesh(bombGeo, bombMat); mesh.position.copy(muz); scene.add(mesh);
     C.shots.push({ kind: 'bomb', pos: muz.clone(), vel: d.multiplyScalar(w.speed).addScaledVector(P.vel, 0.3), life: 6, mesh });
-    C.ammo.launcher--; C.fireCd = 1 / w.rate; G.cam.pitch += w.kick; P.firingT = 0.6; P.recoil = 2; G.audio.shot('launcher'); G.shake(0.15);
+    C.ammo.launcher--; C.fireCd = 1 / w.rate; G.cam.pitch += w.kick; P.firingT = 0.6; P.recoil = 2; P.flashT = 0.09; G.fx.light(muz, 0xffb060, 22, 0.1); G.fx.puff(muz, 3, 0.5, [0.6, 0.58, 0.55], 0.35); G.audio.shot('launcher'); G.shake(0.15);
   }
   C.findLocks = () => {
     const w = WP.missile; camRay(); C.locks.length = 0;

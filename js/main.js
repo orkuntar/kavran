@@ -8,6 +8,7 @@ import { FLIGHT, CAMERA, WEAPONS, PLAYER, ROUND, TIERS, KEYS, SETTINGS, ENEMIES,
 import { createWorld } from './world.js';
 import { createFx, createAudio } from './fx.js';
 import { createPlayer } from './player.js';
+import { createExtras } from './extras.js';
 import { createCombat } from './combat.js';
 
 const $ = (id) => document.getElementById(id), V3 = THREE.Vector3;
@@ -16,8 +17,9 @@ const Q = new URLSearchParams(location.search);
 
 // ---------- ayarlar (yalnizca ayarlar kaydedilir) ----------
 let S = { ...SETTINGS, keys: { ...KEYS } };
-try { const s = JSON.parse(localStorage.getItem('kavran.settings') || 'null'); if (s) S = { ...S, ...s, keys: { ...KEYS, ...(s.keys || {}) } }; } catch (e) { /* kayit yok */ }
+try { const s = JSON.parse(localStorage.getItem('kavran.settings') || 'null'); if (s) { if (s.kv !== 2) delete s.keys; S = { ...S, ...s, keys: { ...KEYS, ...(s.keys || {}) } }; } /* kv: tus duzeni surumu (2: Q/E yana dodge) */ } catch (e) { /* kayit yok */ }
 if (Q.get('render') === 'cheap') S.tier = 'dusuk';
+S.kv = 2;
 const save = () => { try { localStorage.setItem('kavran.settings', JSON.stringify(S)); } catch (e) { /* kapali */ } };
 
 // ---------- cekirdek nesneler ----------
@@ -78,6 +80,7 @@ const W = G.world = createWorld(scene, renderer);
 G.audio = createAudio(G); G.fx = createFx(G);
 const P = G.player = createPlayer(G);
 const C = G.combat = createCombat(G);
+const EX = G.extras = createExtras(G);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.7, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -212,7 +215,7 @@ function win() {
   const R = G.round; G.state = 'end'; G.whiteT = 0.01; prompt(null); if (document.pointerLockElement) document.exitPointerLock();
   P.setState('boost'); P.dir.set(0, 1, 0); P.speed = 80; G.audio.boost(); G.audio.core();
   const mm = Math.floor(R.time / 60), ss = Math.floor(R.time % 60);
-  $('estats').innerHTML = `${T.endCores}<b>${R.cores} / ${ROUND.cores}</b><br>${T.endScore}<b>${ROUND.score[R.cores]}</b><br>${T.endTime}<b>${mm}:${String(ss).padStart(2, '0')}</b><br>${T.endKills}<b>${C.kills}</b><br>${T.endDeaths}<b>${P.deaths}</b>`;
+  $('estats').innerHTML = `${T.endCores}<b>${R.cores} / ${ROUND.cores}</b><br>${T.endScore}<b>${ROUND.score[R.cores]}</b><br>${T.endTime}<b>${mm}:${String(ss).padStart(2, '0')}</b><br>${T.endKills}<b>${C.kills}</b><br>${T.endDeaths}<b>${P.deaths}</b><br>Akım halkası<b>${EX.ringsGot}</b><br>Yankı<b>${EX.shardsGot} / ${EX.shards.length}</b>`;
   setTimeout(() => { if (G.state === 'end') show('end'); }, 2200);
 }
 
@@ -259,7 +262,7 @@ function initUi() {
   $('ptitle').textContent = T.paused; $('presume').textContent = T.resume; $('pset').textContent = T.settings; $('pmenu').textContent = T.toMenu;
   $('etitle').textContent = T.endWin; $('eagain').textContent = T.again; $('emenu').textContent = T.toMenu; $('hskip').textContent = T.skip;
   const k = S.keys, kn = keyName;
-  $('keys').innerHTML = [[`${kn(k.forward)} ${kn(k.left)} ${kn(k.back)} ${kn(k.right)}`, 'Hareket'], [kn(k.jump), 'Zıpla · havada asılı kal ve yüksel · seyirde boost'], [kn(k.cruise), 'Seyir aç / kapa'], [kn(k.dive), 'Alçal · basılı tut: dalış (basınç doldurur)'], [kn(k.dodge), 'Dodge (yön tuşuyla)'],
+  $('keys').innerHTML = [[`${kn(k.forward)} ${kn(k.left)} ${kn(k.back)} ${kn(k.right)}`, 'Hareket'], [kn(k.jump), 'Zıpla · havada asılı kal ve yüksel · seyirde boost'], [kn(k.cruise), 'Seyir aç / kapa'], [kn(k.dive), 'Alçal · basılı tut: dalış (basınç doldurur)'], [`${kn(k.dodgeL)} / ${kn(k.dodgeR)}`, 'Sola / sağa dodge'],
     [`${kn(k.fire)} / ${kn(k.aim)}`, 'Ateş / nişan'], [`${kn(k.weapon1)} ${kn(k.weapon2)}`, 'Tüfek / bomba atar'], [kn(k.missile), 'Omuz füzesi'], [kn(k.reload), 'Şarjör'], [kn(k.interact), 'Etkileşim (basılı tut)'], ['Esc', 'Duraklat']].map(([a, b]) => `${b}<b>${a}</b>`).join('<br>');
   $('bjump').onclick = () => { G.audio.init(); G.audio.ui(); startRound(); lock(); };
   $('bset').onclick = () => { G.audio.init(); G.audio.ui(); settingsBack = 'menu'; buildSettings(); show('settings'); };
@@ -310,7 +313,7 @@ function step(h) {
   I.moveX = clamp((I.held_.right ? 1 : 0) - (I.held_.left ? 1 : 0) + I.gpMove[0], -1, 1); I.moveZ = clamp((I.held_.forward ? 1 : 0) - (I.held_.back ? 1 : 0) + I.gpMove[1], -1, 1);
   if (G.state === 'end') { P.pos.y += 90 * h; P.animate(h); G.whiteT += h * 0.6; return; }
   P.update(h);
-  C.updateWeapons(h); C.updateEnemies(h); C.director(h); roundUpdate(h);
+  C.updateWeapons(h); C.updateEnemies(h); C.director(h); roundUpdate(h); EX.update(h);
 }
 let last = performance.now(), fpsA = 60;
 function frame(now) {
