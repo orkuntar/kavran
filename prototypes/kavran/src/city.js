@@ -43,7 +43,7 @@ export function createCity(G, shadows, quality = 1) {
   const uDmg = { value: dmgTex }; let shelfX = 1, shelfY = 1, shelfH = 0, dmgDirty = false;
   function facadeMat(f) {
     const tx = G.assets.textures.facade[f.id];
-    const m = new THREE.MeshStandardMaterial({ map: tx.color, normalMap: tx.normal, roughnessMap: tx.rough, metalnessMap: tx.metal, roughness: 1, metalness: 1, envMapIntensity: 1.25 });
+    const m = new THREE.MeshStandardMaterial({ map: tx.color, normalMap: tx.normal, roughnessMap: tx.rough, metalnessMap: tx.metal, roughness: 1, metalness: 1, envMapIntensity: 1.25, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uNight, uTime, uDmg, uCell: { value: new THREE.Vector3(f.cell[0], f.cell[1], f.shear || 0) }, uTile: { value: new THREE.Vector4(f.rows, f.cols, FLOOR, f.bay) }, uGlassAll: { value: f.glassAll } });
       sh.vertexShader = sh.vertexShader
@@ -85,41 +85,18 @@ export function createCity(G, shadows, quality = 1) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.03, 0.028), kvSoot * 0.85);
           diffuseColor.rgb *= 1.0 - 0.55 * step(0.36, kvDc) * (0.5 + 0.5 * kvRn); // catlamis, yerinden oynamis tuglalar
           vec3 kvFire = vec3(0.0);
-          if (kvHole > 0.5) { // ic mekan: isin katlara, bolme duvarlarina ve arka duvara carptirilir
-            vec3 kvRd = normalize(vWP - cameraPosition), kvRo = vLm;
-            // hasar buyudukce ic de yikilir: doseme ve bolme duvarlari parca parca yok olur, isin daha derine iner
-            float kvBrk = smoothstep(0.5, 0.85, kvDs);
-            float kvT = mix(6.0, 18.0, kvBrk) / max(0.05, dot(kvRd, -kvLn)); vec3 kvC = vec3(0.1, 0.095, 0.09) * (1.0 - 0.7 * kvBrk);
-            float kvTy = kvWall(kvRo.y, kvRd.y, uTile.z); vec3 kvH1 = kvRo + kvRd * kvTy;
-            if (kvTy < kvT && kvVn(kvH1.xz * 0.45 + floor(kvH1.y / uTile.z + 0.5) * 7.3) > kvBrk * 1.15) { kvT = kvTy; kvC = kvRd.y < 0.0 ? vec3(0.3, 0.29, 0.27) : vec3(0.2); }
-            float kvPw = uTile.w * 3.0;
-            if (abs(kvLn.x) < 0.5) { float t2 = kvWall(kvRo.x, kvRd.x, kvPw); vec3 h2 = kvRo + kvRd * t2; if (t2 < kvT && kvVn(h2.zy * 0.5 + floor(h2.x / kvPw + 0.5) * 5.1) > kvBrk * 1.25) { kvT = t2; kvC = vec3(0.34, 0.32, 0.3); } }
-            if (abs(kvLn.z) < 0.5) { float t3 = kvWall(kvRo.z, kvRd.z, kvPw); vec3 h3 = kvRo + kvRd * t3; if (t3 < kvT && kvVn(h3.xy * 0.5 + floor(h3.z / kvPw + 0.5) * 5.1) > kvBrk * 1.25) { kvT = t3; kvC = vec3(0.31, 0.3, 0.29); } }
-            vec3 kvHp = kvRo + kvRd * kvT;
-            kvC *= 0.55 + 0.6 * kvVn(kvHp.xz * 1.3 + kvHp.y * 0.7);
-            kvC *= 0.32 * exp(-kvT * 0.14) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs)); kvC *= vec3(1.0, 0.93, 0.85);
-            // kat doseme ve kolon kesitleri: yalnizca deligin kenarinda kalir, hasar arttikca onlar da kirilir
-            float kvKeep = (1.0 - smoothstep(0.5, 0.64, kvDs + (kvVn(kvP2 * 0.9 + 5.0) - 0.5) * 0.5)) * (1.0 - kvRoof);
-            float kvSlab = 1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5));
-            float kvTan = abs(kvLn.x) > 0.5 ? kvRo.z : kvRo.x;
-            float kvCol = 1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5));
-            vec3 kvConc = vec3(0.17, 0.165, 0.155) * (0.45 + 0.7 * kvVn(kvP2 * 6.0));
-            kvC = mix(kvC, kvConc, max(kvSlab, kvCol) * kvKeep * step(kvVn(kvP2 * 2.3 + 3.0), 0.72));
-            // yangin: odalarin dibinde titresen kor, zamanla soner
-            float kvHeat = exp(-max(0.0, uTime - vInfo.w) * 0.16) * step(0.001, vInfo.w);
-            float kvFl = kvVn(vec2(kvHp.x + kvHp.z, kvHp.y) * 0.45 + vec2(uTime * 0.25, -uTime * 0.6)) * kvVn(vec2(kvHp.x - kvHp.z, kvHp.y) * 1.4 + uTime * 0.7);
-            kvFire = vec3(1.0, 0.33, 0.05) * kvHeat * smoothstep(0.5, 0.85, kvFl) * (1.0 - smoothstep(0.05, 0.4, fract(kvHp.y / uTile.z))) * smoothstep(0.5, 0.95, kvDs) * exp(-kvT * 0.12) * 0.8;
-            diffuseColor.rgb = kvC;
-          }
-          float kvFlat = max(kvHole, max(kvSoot, kvRoof)); float kvIn = kvHole;`)
+          if (kvHole > 0.5) discard; // delik gercek aciklik: arkasinda gercek doseme ve kolonlar var
+          float kvIn = gl_FrontFacing ? 0.0 : 1.0; // govdenin ic yuzu: siva ve is
+          if (kvIn > 0.5) diffuseColor.rgb = mix(vec3(0.16, 0.155, 0.15) * (0.6 + 0.5 * kvVn(kvP2 * 1.4)), vec3(0.04), kvSoot * 0.9);
+          float kvFlat = max(kvIn, max(kvSoot, kvRoof));`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, kvFlat);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nfloat kvGlassM = max(metalnessFactor, uGlassAll); metalnessFactor *= 1.0 - kvFlat;')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (max(kvHole, kvRoof) > 0.5) normal = nonPerturbedNormal;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (max(kvIn, kvRoof) > 0.5) normal = nonPerturbedNormal;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float kvLit = step(1.0 - uNight * 0.3, kvH(floor(vMapUv * uTile.yx) + floor(vInfo.x * 97.0))) * kvGlassM * (1.0 - kvFlat);
           totalEmissiveRadiance += vec3(1.0, 0.78, 0.48) * kvLit * 0.6 + kvFire;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-          if (kvIn > 0.5) { reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0); reflectedLight.directDiffuse *= 0.35; } // ic mekan parlamaz, gunes icine az girer`);
+          if (kvIn > 0.5) { reflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0); reflectedLight.directDiffuse *= 0.3; reflectedLight.indirectDiffuse *= 0.6; } // ic mekan parlamaz, gunes icine az girer`);
     };
     return m;
   }
@@ -200,7 +177,7 @@ export function createCity(G, shadows, quality = 1) {
     b.hp = b.max; b.dead = false; b.fall = 0;
     if (b.rubble) { T.removeCollider(b.rubble); b.rubble = null; }
     for (const p of b.parts) {
-      const f = facs[p.k]; if (p.col) T.removeCollider(p.col);
+      const f = facs[p.k]; closePart(p); if (p.col) T.removeCollider(p.col);
       p.col = T.addBox(p.x, p.z, p.hx, p.hz, GROUND + p.y0, GROUND + p.y0 + p.h - 0.4); p.col.b = b; p.col.part = p;
       f.info[p.i * 4] = b.seed; f.info[p.i * 4 + 1] = 0; f.info[p.i * 4 + 3] = 0; clearTile(p); p.rig = null;
       setPart(p); f.mesh.setColorAt(p.i, color.setRGB(p.tint, p.tint, p.tint * (0.97 + b.seed * 0.06)));
@@ -325,6 +302,93 @@ export function createCity(G, shadows, quality = 1) {
     return moving;
   }
 
+  // ---- ic yapi: hasar alan govdenin icinde gercek dosemeler ve kolonlar; delikten girilir, icerisi de kirilir ----
+  const CS = 3, WALL = 1.3, SLAB = 0.3, COLR = 0.4, NI = Math.round(22000 * quality), opened = []; let innerDirty = false;
+  const inGeo = new THREE.BoxGeometry(1, 1, 1), inEdge = new Float32Array(NI * 4); inGeo.setAttribute('aEdge', new THREE.InstancedBufferAttribute(inEdge, 4).setUsage(THREE.DynamicDrawUsage));
+  const inMat = new THREE.MeshStandardMaterial({ color: 0x4c4a46, roughness: 0.97, envMapIntensity: 0.3, side: THREE.DoubleSide });
+  inMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEdge; flat varying vec4 vEdge; flat varying vec3 vS; varying vec3 vL, vW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = aEdge; vL = position; vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      flat varying vec4 vEdge; flat varying vec3 vS; varying vec3 vL, vW;
+      float inH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float inN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(inH(i), inH(i + vec2(1.0, 0.0)), f.x), mix(inH(i + vec2(0.0, 1.0)), inH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float inR = 0.1 + 1.7 * (inN(vW.xz * 0.9) * 0.65 + inN(vW.xz * 3.7) * 0.35); // kirik kenar: komsusu kopmus dosemenin kenari duzensiz yenir
+        if (vEdge.x > 0.5 && (vL.x + 0.5) * vS.x < inR) discard; if (vEdge.y > 0.5 && (0.5 - vL.x) * vS.x < inR) discard;
+        if (vEdge.z > 0.5 && (vL.z + 0.5) * vS.z < inR) discard; if (vEdge.w > 0.5 && (0.5 - vL.z) * vS.z < inR) discard;
+        diffuseColor.rgb *= 0.6 + 0.3 * inN(vW.xz * 0.6 + vW.y) + 0.25 * inN(vW.xz * 5.0 + vW.y * 3.0);`);
+  };
+  const inMesh = new THREE.InstancedMesh(inGeo, inMat, NI); inMesh.count = 0; inMesh.frustumCulled = false; inMesh.receiveShadow = true; scene.add(inMesh);
+  const hasCol = (gi, gj) => gi % 2 === 0 && gj % 2 === 0;
+  function openPart(p) {
+    if (p.inner || !p.col) return;
+    const n = Math.max(1, Math.round(p.h / FLOOR)), nx = Math.max(1, Math.round(2 * p.hx / CS)), nz = Math.max(1, Math.round(2 * p.hz / CS));
+    p.inner = { n, nx, nz, cx: 2 * p.hx / nx, cz: 2 * p.hz / nz, slab: new Uint8Array((n - 1) * nx * nz).fill(4), col: new Uint8Array(n * (nx + 1) * (nz + 1)).fill(4) };
+    p.col.test = (x, y, z, r) => innerSolid(p, x, y, z, r); p.col.floor = (x, y, z) => innerFloor(p, x, y, z);
+    opened.push(p); innerDirty = true;
+  }
+  function closePart(p) { if (!p.inner) return; p.inner = null; const i = opened.indexOf(p); if (i >= 0) opened.splice(i, 1); if (p.col) { p.col.test = null; p.col.floor = null; } innerDirty = true; }
+  function dmgAt(p, lx, ly, lz) { // cephe haritasinda en yakin yuz noktasi
+    const t = p.tile; if (!t) return 0; const ex = p.hx - Math.abs(lx), ez = p.hz - Math.abs(lz); let u;
+    if (ex < ez) u = lx > 0 ? lz + p.hz : 2 * p.hz + 2 * p.hx + p.hz - lz; else u = lz > 0 ? 2 * p.hz + p.hx - lx : 4 * p.hz + 2 * p.hx + lx + p.hx;
+    return dmgData[(t.y + clamp(Math.floor(ly), 0, t.h - 1)) * DS + t.x + clamp(Math.floor(u), 0, t.w - 1)] / 255;
+  }
+  function innerSolid(p, x, y, z, r) {
+    const inn = p.inner, lx = x - p.x, lz = z - p.z, ly = y - GROUND - p.y0;
+    if (ly > p.h - 0.6) return true; // cati
+    if (Math.min(p.hx - Math.abs(lx), p.hz - Math.abs(lz)) < WALL + r * 0.5) return dmgAt(p, lx, ly, lz) < 0.6; // dis duvar: yalnizca delikten gecilir
+    const s = Math.round(ly / FLOOR);
+    if (s >= 1 && s < inn.n && Math.abs(ly - s * FLOOR) < SLAB + r * 0.6 && inn.slab[((s - 1) * inn.nz + clamp(Math.floor((lz + p.hz) / inn.cz), 0, inn.nz - 1)) * inn.nx + clamp(Math.floor((lx + p.hx) / inn.cx), 0, inn.nx - 1)]) return true;
+    const st = clamp(Math.floor(ly / FLOOR), 0, inn.n - 1), gi = Math.round((lx + p.hx) / inn.cx), gj = Math.round((lz + p.hz) / inn.cz);
+    if (gi >= 1 && gi < inn.nx && gj >= 1 && gj < inn.nz && hasCol(gi, gj) && Math.abs(lx + p.hx - gi * inn.cx) < COLR + r && Math.abs(lz + p.hz - gj * inn.cz) < COLR + r && inn.col[(st * (inn.nz + 1) + gj) * (inn.nx + 1) + gi]) return true;
+    return false;
+  }
+  function innerFloor(p, x, y, z) { // y: ayak + 1.2. Altindaki ilk saglam doseme
+    const inn = p.inner, lx = x - p.x, lz = z - p.z, feet = y - 1.2 - GROUND - p.y0;
+    const i = clamp(Math.floor((lx + p.hx) / inn.cx), 0, inn.nx - 1), j = clamp(Math.floor((lz + p.hz) / inn.cz), 0, inn.nz - 1);
+    for (let s = Math.min(inn.n - 1, Math.floor((feet + 0.45) / FLOOR)); s >= 1; s--) if (inn.slab[((s - 1) * inn.nz + j) * inn.nx + i]) return GROUND + p.y0 + s * FLOOR + SLAB / 2;
+    return -1e9;
+  }
+  function breakInner(p, wp, r, chip) { // patlama yaricapindaki doseme ve kolonlar kopar; mermi dosemeyi yontar
+    const inn = p.inner; if (!inn) return; const lx = wp.x - p.x + p.hx, lz = wp.z - p.z + p.hz, ly = wp.y - GROUND - p.y0; let broke = 0;
+    const i0 = clamp(Math.floor((lx - r) / inn.cx), 0, inn.nx - 1), i1 = clamp(Math.floor((lx + r) / inn.cx), 0, inn.nx - 1), j0 = clamp(Math.floor((lz - r) / inn.cz), 0, inn.nz - 1), j1 = clamp(Math.floor((lz + r) / inn.cz), 0, inn.nz - 1);
+    for (let s = Math.max(1, Math.ceil((ly - r) / FLOOR)); s <= Math.min(inn.n - 1, Math.floor((ly + r) / FLOOR)); s++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cx = (i + 0.5) * inn.cx, cz = (j + 0.5) * inn.cz, d = Math.hypot(cx - lx, cz - lz, s * FLOOR - ly), k = ((s - 1) * inn.nz + j) * inn.nx + i;
+      if (d > r * (0.8 + 0.4 * Math.random()) || !inn.slab[k]) continue; inn.slab[k] = chip ? inn.slab[k] - 1 : 0; innerDirty = true;
+      if (!inn.slab[k] && broke++ < 12) { tmp.set(p.x - p.hx + cx, GROUND + p.y0 + s * FLOOR, p.z - p.hz + cz); for (let q = 0; q < 4; q++) gib(tmp2.set(tmp.x + rs(1.2), tmp.y, tmp.z + rs(1.2)), [0.3 + Math.random() * 0.8, 0.12 + Math.random() * 0.2, 0.3 + Math.random() * 0.7], pick(CONC), null, 3); if (broke % 3 === 1) G.fx.puff(tmp, 2, 2.4, GREY, 0.35, 0.6, 1.5); }
+    }
+    for (let st = Math.max(0, Math.floor((ly - r) / FLOOR)); st <= Math.min(inn.n - 1, Math.floor((ly + r) / FLOOR)); st++) for (let gj = Math.max(1, j0); gj <= Math.min(inn.nz - 1, j1 + 1); gj++) for (let gi = Math.max(1, i0); gi <= Math.min(inn.nx - 1, i1 + 1); gi++) {
+      if (!hasCol(gi, gj)) continue; const k = (st * (inn.nz + 1) + gj) * (inn.nx + 1) + gi, d = Math.hypot(gi * inn.cx - lx, gj * inn.cz - lz, Math.max(0, Math.abs((st + 0.5) * FLOOR - ly) - FLOOR / 2));
+      if (d > r * 0.9 || !inn.col[k]) continue; inn.col[k] = chip ? inn.col[k] - 1 : 0; innerDirty = true;
+      if (!inn.col[k] && broke++ < 16) { tmp.set(p.x - p.hx + gi * inn.cx, GROUND + p.y0 + (st + 0.5) * FLOOR, p.z - p.hz + gj * inn.cz); for (let q = 0; q < 5; q++) gib(tmp2.set(tmp.x, tmp.y + rs(1.5), tmp.z), [0.25 + Math.random() * 0.4, 0.2 + Math.random() * 0.5, 0.25 + Math.random() * 0.4], pick(CONC), null, 4); }
+    }
+  }
+  function settle(p) { // dayanaksiz kalan parcalar dusser: altinda kolon ya da doseme olmayan kolon, komsusuz doseme
+    const inn = p.inner, { nx, nz } = inn, S = inn.slab, slabAt = (s, i, j) => s >= 1 && s < inn.n && i >= 0 && i < nx && j >= 0 && j < nz && S[((s - 1) * nz + j) * nx + i];
+    for (let s = 1; s < inn.n; s++) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = ((s - 1) * nz + j) * nx + i; if (S[k] && !slabAt(s, i - 1, j) && !slabAt(s, i + 1, j) && !slabAt(s, i, j - 1) && !slabAt(s, i, j + 1)) S[k] = 0; }
+    for (let gj = 2; gj < nz; gj += 2) for (let gi = 2; gi < nx; gi += 2) for (let st = 1; st < inn.n; st++) {
+      const k = (st * (nz + 1) + gj) * (nx + 1) + gi; if (!inn.col[k] || inn.col[k - (nz + 1) * (nx + 1)]) continue;
+      if (!slabAt(st, gi - 1, gj - 1) && !slabAt(st, gi, gj - 1) && !slabAt(st, gi - 1, gj) && !slabAt(st, gi, gj)) { inn.col[k] = 0; if (Math.random() < 0.5) gib(tmp.set(p.x - p.hx + gi * inn.cx, GROUND + p.y0 + (st + 0.5) * FLOOR, p.z - p.hz + gj * inn.cz), [0.5, 1.2, 0.5], pick(CONC), null, 1); }
+    }
+  }
+  function rebuildInner() {
+    innerDirty = false; let n = 0; for (const p of opened) settle(p);
+    const put = (x, y, z, sx, sy, sz, a, b, c, d) => { if (n >= NI) return; dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); inMesh.setMatrixAt(n, dummy.matrix); inEdge[n * 4] = a; inEdge[n * 4 + 1] = b; inEdge[n * 4 + 2] = c; inEdge[n * 4 + 3] = d; n++; };
+    for (const p of opened) {
+      const inn = p.inner, { nx, nz, cx, cz } = inn, bx = p.x - p.hx, bz = p.z - p.hz, by = GROUND + p.y0, S = inn.slab;
+      for (let s = 1; s < inn.n; s++) {
+        const o = (s - 1) * nx * nz; let whole = true; for (let k = 0; k < nx * nz; k++) if (!S[o + k]) { whole = false; break; }
+        if (whole) { put(p.x, by + s * FLOOR, p.z, 2 * p.hx - 0.08, SLAB, 2 * p.hz - 0.08, 0, 0, 0, 0); continue; }
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = o + j * nx + i; if (S[k]) put(bx + (i + 0.5) * cx, by + s * FLOOR, bz + (j + 0.5) * cz, cx, SLAB, cz, i > 0 && !S[k - 1] ? 1 : 0, i < nx - 1 && !S[k + 1] ? 1 : 0, j > 0 && !S[k - nx] ? 1 : 0, j < nz - 1 && !S[k + nx] ? 1 : 0); }
+      }
+      for (let gj = 2; gj < nz; gj += 2) for (let gi = 2; gi < nx; gi += 2) { // kolon: ust uste saglam katlar tek parca cizilir
+        let start = -1; for (let st = 0; st <= inn.n; st++) { const alive = st < inn.n && inn.col[(st * (nz + 1) + gj) * (nx + 1) + gi]; if (alive && start < 0) start = st; if (!alive && start >= 0) { put(bx + gi * cx, by + (start + st) / 2 * FLOOR, bz + gj * cz, COLR * 2, (st - start) * FLOOR, COLR * 2, 0, 0, 0, 0); start = -1; } }
+      }
+    }
+    inMesh.count = n; inMesh.instanceMatrix.needsUpdate = true; inGeo.attributes.aEdge.needsUpdate = true;
+  }
+
   // ---- yangin: delikten alev ve kara duman cikar ----
   const fires = [];
   function addFire(p, size, out) { if (fires.length >= 14) fires.shift(); fires.push({ p: p.clone().addScaledVector(out, 0.8), size, t: 0, life: 16 + Math.random() * 10 }); }
@@ -350,6 +414,7 @@ export function createCity(G, shadows, quality = 1) {
     const big = dmg >= 60, r = big ? clamp(Math.sqrt(dmg) * 0.42, 3.2, 9) : 1.15, pal = BRICKY(part.k) ? BRICK : CONC;
     (b.last || (b.last = new V3())).copy(hitV);
     const got = paint(part, hitV, big ? r * 1.25 : r, big ? 1 : 0.5);
+    openPart(part); breakInner(part, hitV, big ? r * 1.2 : 2.3, !big);
     if (big) { // cephe parcalanir: tuglalar ve beton dokulur, toz kalkar, yangin baslar
       facs[part.k].info[part.i * 4 + 3] = G.time + 0.01;
       G.audio.rubble?.(hitV, !BRICKY(part.k));
@@ -369,7 +434,7 @@ export function createCity(G, shadows, quality = 1) {
   function collapse(b) {
     b.dead = true; b.fall = 0.0001; b.ft = 0; b.dur = 2.2 + b.h * 0.022; falling.push(b); C.stats.buildings++;
     b.rigs = []; for (const p of [...b.parts].sort((a, c) => c.hx * c.hz * c.h - a.hx * a.hz * a.h).slice(0, 2)) { const r = takeRig(b, p); if (r) { p.rig = r; b.rigs.push(r); facs[p.k].mesh.setMatrixAt(p.i, ZERO); } }
-    for (const p of b.parts) if (p.col) { T.removeCollider(p.col); p.col = null; }
+    for (const p of b.parts) { closePart(p); if (p.col) { T.removeCollider(p.col); p.col = null; } }
     tmp.set(b.x, GROUND + Math.min(b.h * 0.3, 30), b.z); G.fx.explode(tmp, 'L'); G.audio.collapse?.(tmp); G.rig.shake(Math.max(0.2, 1 - tmp.distanceTo(G.player.pos) / 300));
     score(Math.round((b.max * 0.5 + b.h * 6) / 10) * 10, TEXT.cityDown);
     if (G.player.flying()) G.player.addSurge(tune.surgeKill);
@@ -662,7 +727,7 @@ export function createCity(G, shadows, quality = 1) {
     }
     dummy.rotation.order = 'XYZ'; dummy.scale.setScalar(1);
     for (const m of carMeshes) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
-    stepGibs(dt); stepFalling(dt); stepFires(dt);
+    stepGibs(dt); stepFalling(dt); stepFires(dt); if (innerDirty) rebuildInner();
     uNight.value = G.sky.night; uTime.value = G.time;
   };
   C.targets = E;

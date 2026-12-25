@@ -262,7 +262,7 @@ export function createTerrain(scene, textures, sunDir) {
     const list = T.cell(x, z); if (!list) return null;
     for (const c of list) {
       if (y > c.top || y < c.base - 3) continue; const dx = x - c.x, dz = z - c.z;
-      if (c.box) { if (Math.abs(dx) < c.hx + r && Math.abs(dz) < c.hz + r) return c; continue; }
+      if (c.box) { if (Math.abs(dx) < c.hx + r && Math.abs(dz) < c.hz + r && (!c.test || c.test(x, y, z, r))) return c; continue; } // test: ici acilmis bina (duvar, doseme, kolon)
       const rr = c.r + r; if (dx * dx + dz * dz < rr * rr) return c;
     }
     return null;
@@ -274,18 +274,22 @@ export function createTerrain(scene, textures, sunDir) {
   T.floorAt = (x, y, z) => {
     let g = T.groundAt(x, z);
     const list = T.cell(x, z);
-    if (list) for (const c of list) if (c.box && c.roof > g && y >= c.roof - 2.5 && Math.abs(x - c.x) < c.hx && Math.abs(z - c.z) < c.hz) g = c.roof;
+    if (list) for (const c of list) { if (!c.box || Math.abs(x - c.x) >= c.hx || Math.abs(z - c.z) >= c.hz) continue; if (c.roof > g && y >= c.roof - 2.5) g = c.roof; else if (c.floor) { const f = c.floor(x, y, z); if (f > g) g = f; } }
     for (const p of T.platforms) { if (y < p.y - 2.5 || p.y < g) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < p.r * p.r) g = p.y; }
     return g;
   };
   T.solid = (x, y, z) => y < T.heightAt(x, z) || !!T.hitCollider(x, y, z);
   // isin: once kaba adim, sonra ikiye bolerek carpma uzakligi; carpmazsa -1
-  T.rayHit = (o, d, max) => {
-    let t = 0, step = 2.5;
+  T.inOpen = (x, y, z) => { const list = T.cell(x, z); if (list) for (const c of list) if (c.test && y < c.top + 1 && y > c.base - 1 && Math.abs(x - c.x) < c.hx + 1 && Math.abs(z - c.z) < c.hz + 1) return true; return false; };
+  T.rayHit = (o, d, max) => { // ici acilmis binada ince adim: duvar ve doseme atlanmasin
+    let t = 0, step = 2.5, fine = false, wasIn = false;
     while (t < max) {
-      t += step; if (t > 80) step = 6;
-      if (T.solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) {
-        let a = t - step, b = t;
+      const st = fine ? 0.35 : step; t += st; if (!fine && t > 80) step = 6;
+      const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+      if (!fine) { if (T.inOpen(x, y, z)) { t -= st; fine = true; wasIn = false; continue; } }
+      else if (T.inOpen(x, y, z)) wasIn = true; else if (wasIn) fine = false;
+      if (T.solid(x, y, z)) {
+        let a = t - st, b = t;
         for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (T.solid(o.x + d.x * m, o.y + d.y * m, o.z + d.z * m)) b = m; else a = m; }
         return a;
       }

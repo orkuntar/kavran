@@ -5,6 +5,7 @@ import { clamp, lerp } from './terrain.js';
 
 const V3 = THREE.Vector3;
 const DEG = Math.PI / 180;
+const safe = new THREE.Vector3();
 const BODY = 1.0;       // govde merkezinin ayak ustundeki yuksekligi
 const FLY_CLEAR = 0.9;  // ucarken yerden en az bu kadar yuksekte kalinir
 const approach = (v, goal, rate, h) => v + (goal - v) * (1 - Math.exp(-rate * h));
@@ -136,7 +137,12 @@ export function createPlayer(G) {
     } else if (P.pos.y > ground + 0.25) P.grounded = false;
   }
   function pushOutOfColliders() {
-    const c = T.hitCollider(P.pos.x, P.pos.y + BODY, P.pos.z, 0.6); if (!c) return null;
+    const c = T.hitCollider(P.pos.x, P.pos.y + BODY, P.pos.z, 0.6); if (!c) { safe.copy(P.pos); return null; }
+    if (c.test) { // ici acilmis bina: son serbest konuma, once tek eksende geri al
+      if (G.city && P.flying() && P.speed > 40) G.city.ram(c, P.speed);
+      for (const ax of ['x', 'z', 'y']) { const keep = P.pos[ax]; P.pos[ax] = safe[ax]; if (!T.hitCollider(P.pos.x, P.pos.y + BODY, P.pos.z, 0.6)) { nrm.set(0, 0, 0); nrm[ax] = Math.sign(safe[ax] - keep) || 1; if (ax === 'y') P.vel.y = 0; return nrm; } P.pos[ax] = keep; }
+      nrm.subVectors(safe, P.pos); P.pos.copy(safe); if (nrm.lengthSq() < 1e-6) nrm.set(0, 1, 0); return nrm.normalize();
+    }
     if (c.box) { // bina: en yakin yuzden disari; hizli carpma binaya hasar verir
       const bx = P.pos.x - c.x, bz = P.pos.z - c.z, px = c.hx + 0.6 - Math.abs(bx), pz = c.hz + 0.6 - Math.abs(bz);
       if (G.city && P.flying() && P.speed > 40) G.city.ram(c, P.speed);
