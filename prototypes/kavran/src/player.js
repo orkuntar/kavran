@@ -14,18 +14,19 @@ export function createPlayer(G) {
     pos: new V3(), vel: new V3(), dir: new V3(0, 0, 1), yaw: 0, state: 'ground', stateTime: 0,
     pressure: 100, shield: 0, armor: 0, grounded: true, agl: 0, speed: 0, bank: 0, thrust: 0, boostLocked: false,
     aiming: false, firing: 0, recoil: 0, flash: 0, hurt: 0, iframe: 0, dodgeT: 0, dodgeSide: 0, dodgeCool: 0, perfect: false, roll: 0,
-    stun: 0, deadT: 0, airTime: 0, groundTime: 0, shieldWait: 0, slammed: false, moving: 0, interacting: false,
+    stun: 0, deadT: 0, meleeT: 0, airTime: 0, groundTime: 0, shieldWait: 0, slammed: false, moving: 0, interacting: false,
     lastPoi: POIS[0], stats: { deaths: 0 },
   };
   const T = G.terrain, wish = new V3(), fwd = new V3(), right = new V3(), goal = new V3(), tmp = new V3(), nrm = new V3(), dodgeDir = new V3();
 
   P.flying = () => P.state === 'cruise' || P.state === 'boost' || P.state === 'dive' || P.state === 'glide';
   P.airborne = () => P.state !== 'ground' || !P.grounded;
+  P.maxShield = () => tune.shield + (G.round.perks >= 3 ? tune.perkShield : 0);
   P.center = (out) => out.copy(P.pos).setY(P.pos.y + BODY);
   P.setState = (s) => { if (P.state !== s) { P.state = s; P.stateTime = 0; } };
 
   P.reset = () => {
-    P.shield = tune.shield; P.armor = tune.armor; P.pressure = 100; P.boostLocked = false; P.vel.set(0, 0, 0);
+    P.shield = tune.shield; P.armor = tune.armor; P.pressure = 100; P.boostLocked = false; P.vel.set(0, 0, 0); P.meleeT = 0;
     P.stun = 0; P.iframe = 0; P.dodgeT = 0; P.hurt = 0; P.stats.deaths = 0; P.lastPoi = POIS[0];
   };
   P.place = (x, z, yaw = 0) => { P.pos.set(x, T.groundAt(x, z), z); P.vel.set(0, 0, 0); P.yaw = yaw; P.grounded = true; P.setState('ground'); };
@@ -59,7 +60,7 @@ export function createPlayer(G) {
   };
   function respawn() {
     const p = P.lastPoi; P.place(p.x + 6, p.z + 6, G.rig.yaw);
-    P.shield = tune.shield; P.armor = tune.armor; P.pressure = 70; P.boostLocked = false; P.iframe = 1.5;
+    P.shield = P.maxShield(); P.armor = tune.armor; P.pressure = 70; P.boostLocked = false; P.iframe = 1.5;
   }
 
   // ---------- dodge ----------
@@ -79,7 +80,7 @@ export function createPlayer(G) {
     P.vel.x = approach(P.vel.x, wish.x * speed, control, h); P.vel.z = approach(P.vel.z, wish.z * speed, control, h);
     P.vel.y -= tune.gravity * h;
     P.moving = Math.hypot(P.vel.x, P.vel.z) / tune.groundSpeed;
-    if (P.moving > 0.1 || P.aiming || P.firing > 0) P.yaw = turnAngle(P.yaw, G.rig.yaw, 12 * h);
+    P.yaw = turnAngle(P.yaw, G.rig.yaw, 12 * h); // silah hep hazir: govde bakisi izler
     if (P.grounded) {
       P.groundTime += h;
       if (P.groundTime > tune.groundRegenDelay) P.pressure = Math.min(100, P.pressure + tune.groundRegen * h);
@@ -151,7 +152,7 @@ export function createPlayer(G) {
       else if (I.held('jump') && !P.boostLocked && P.pressure > 0) P.setState('boost');
       else P.setState('cruise');
       if (P.state === 'dive') { target = tune.diveSpeed; P.pressure = Math.min(100, P.pressure + tune.diveGain * h); }
-      else if (P.state === 'boost') { target = tune.boostSpeed; P.pressure -= tune.boostCost * h; }
+      else if (P.state === 'boost') { target = tune.boostSpeed; P.pressure -= tune.boostCost * (G.round.perks >= 2 ? tune.perkBoost : 1) * h; }
       else P.pressure -= tune.cruiseCost * h;
       target -= P.dir.y * 14; // tirmanis yavaslatir, alcalma hizlandirir
       if (P.pressure <= 0) { P.pressure = 0; if (P.state === 'boost') P.boostLocked = true; P.setState('glide'); G.hud.toast(TEXT.states.glide, 'bad'); }
@@ -200,7 +201,7 @@ export function createPlayer(G) {
 
   // ---------- adim ----------
   P.step = (h) => {
-    P.stateTime += h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
+    P.stateTime += h; P.meleeT -= h; P.dodgeCool -= h; P.iframe -= h; P.firing -= h; P.hurt -= h; P.flash -= h; P.recoil = Math.max(0, P.recoil - h * 7);
     if (P.state === 'dead') { P.deadT -= h; if (P.deadT <= 0) respawn(); return; }
     P.agl = P.pos.y - T.groundAt(P.pos.x, P.pos.z);
     P.aiming = G.input.held('aim') && !P.flying() && P.state !== 'entry';
@@ -236,7 +237,7 @@ export function createPlayer(G) {
     if (P.pos.y > tune.ceilingWarn && P.state !== 'entry') { G.hud.warn(TEXT.ceiling); if (P.pos.y > tune.ceiling) { P.pos.y = tune.ceiling; if (P.flying()) P.dir.y = Math.min(P.dir.y, -0.1); } }
     if (P.state !== 'entry' && Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)) > tune.bound) { G.hud.warn(TEXT.storm); P.stormT = (P.stormT || 0) + h; if (P.stormT > 0.5) { P.stormT = 0; P.damage(8, null); } }
     // kalkan dolumu
-    P.shieldWait -= h; if (P.shieldWait <= 0 && P.shield < tune.shield) P.shield = Math.min(tune.shield, P.shield + tune.shieldRate * h);
+    P.shieldWait -= h; if (P.shieldWait <= 0 && P.shield < P.maxShield()) P.shield = Math.min(P.maxShield(), P.shield + tune.shieldRate * h);
     P.pressure = clamp(P.pressure, 0, 100);
     // son ugranan nokta: yeniden dogma yeri
     for (const p of POIS) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 220) P.lastPoi = p;

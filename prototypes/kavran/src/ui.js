@@ -46,7 +46,8 @@ export function createUi(G) {
   U.showEnd = () => {
     const R = G.round, X = G.extras; G.mode = 'end'; document.exitPointerLock?.(); G.audio.core();
     $('eStats').innerHTML = [[TEXT.endCores, `${R.cores} / 3`], [TEXT.endScore, SCORE[R.cores]], [TEXT.endTime, fmtTime(R.time)], [TEXT.endKills, G.enemies.kills], [TEXT.endDeaths, G.player.stats.deaths],
-      [TEXT.endRings, X.ringsGot], [TEXT.endShards, `${X.shardsGot} / ${X.shards.length}`]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+      [TEXT.endRings, X.ringsGot], [TEXT.endShards, `${X.shardsGot} / ${X.shards.length}`], [TEXT.endNests, `${R.nests} / ${R.nestsTotal}`], [TEXT.endStreak, R.bestStreak],
+      [TEXT.endPoints, R.total], [TEXT.endBest, R.best + (R.newBest ? ' ★' : '')]].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     show('end');
   };
   // Enter: bulunulan ekranin ana dugmesi

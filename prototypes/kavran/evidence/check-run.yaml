@@ -15,3 +15,15 @@ not_assessed:
   - ses (kulakla)
   - Düşük ve En yüksek grafik kademeleri, zayıf ekran kartları
   - kuş sürülerinin görünüşü, dokunulmazlık penceresi
+
+iteration_1:   # savas, animasyon, harita, oynanis; elle denetlendi (kanca ile)
+  boots: pass
+  play: pass   # 3 cekirdek > kapi > savunma > kalkis > sonuc ekrani (yeni satirlarla)
+  measured:
+    - tufek 220>119 can, zayif nokta sayilari gorundu
+    - tekme 121 hasar, sersemletme 0.48 sn
+    - zirhli Siper 1008 can; yuva yikildi: hasar +0.1, 400 puan
+    - sandik: zirh 40>150, mermi 3>32; kristal basinc 20>40; kemer basinc 30>59
+    - gelistirmeler: sarjor 32>48, kalkan 100>150; alarm 2>3>4
+  looked: ucus kol durusu, takla, kemer, yuva, harabe, enkaz, sonuc ekrani
+  not_assessed: [gercek fare ve klavye, ses, tekme animasyonunun akiciligi, denge (zorluk)]

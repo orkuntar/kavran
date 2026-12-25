@@ -1,6 +1,6 @@
 // KAVRAN - dunyanin ici: su, kaya bloklari, ardiclar, bes noktanin yapilari, cekirdekler, cikis kapisi, ruzgar sutunlari
 import * as THREE from 'three';
-import { POIS, POOLS, WINDS } from '../config.js';
+import { tune, POIS, POOLS, WINDS } from '../config.js';
 import { fbm, rng } from './terrain.js';
 
 const V3 = THREE.Vector3;
@@ -31,7 +31,7 @@ function merge(parts) { // [geometri, matris] ciftlerini tek geometride toplar (
 const M4 = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
 
 export function createScenery(G, shadows) {
-  const scene = G.scene, T = G.terrain, S = { cores: [], gate: null };
+  const scene = G.scene, T = G.terrain, S = { cores: [], gate: null, arches: [], crystals: [], caches: [], nestSpots: [] };
   const rand = rng(1337), dummy = new THREE.Object3D();
   const free = (x, z, margin = 0) => { // noktalarin ortasi, su ve ruzgar sutunlari bos kalir
     for (const p of POIS) if (Math.hypot(x - p.x, z - p.z) < p.r1 * 0.55 + margin) return false;
@@ -161,6 +161,54 @@ export function createScenery(G, shadows) {
     S.gate = { poi: p, pos: new V3(p.x, p.y, p.z), open: false, disc, beam, ring };
   }
 
+
+  // ----- yer secici: duz, bos ve verilen noktalardan uzak bir yer -----
+  const taken = [];
+  function pickSpot(minPoi, minOther, range = 1300, flat = 0.965) {
+    for (let i = 0; i < 400; i++) {
+      const x = (rand() * 2 - 1) * range, z = (rand() * 2 - 1) * range;
+      if (!free(x, z, 14) || T.normalAt(x, z).y < flat) continue;
+      if (POIS.some((p) => Math.hypot(x - p.x, z - p.z) < minPoi) || taken.some((q) => Math.hypot(x - q.x, z - q.z) < minOther)) continue;
+      const q = { x, z, y: T.heightAt(x, z) }; taken.push(q); return q;
+    }
+    return null;
+  }
+  const rockColor = () => [0, 0.9, 1];
+
+  // ----- kaya kemerleri: icinden ucularak gecilir (basinc ve hiz verir) -----
+  {
+    const R = 24, geo = new THREE.TorusGeometry(R, 5, 9, 26, Math.PI), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { // puruzlu, ayaklara dogru kalinlasan kemer
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = 1 + (fbm(x * 0.09 + 3, y * 0.09 + z * 0.2, 3) - 0.5) * 0.5, foot = 1 + Math.max(0, 1 - y / 10) * 0.45;
+      const cx = x / Math.hypot(x, y) * R, cy = y / Math.hypot(x, y) * R;
+      p.setXYZ(i, cx + (x - cx) * d * foot, cy + (y - cy) * d, z * d * foot);
+    }
+    geo.computeVertexNormals(); withColor(geo, rockColor);
+    for (let i = 0; i < tune.archCount; i++) {
+      const q = pickSpot(170, 260); if (!q) break;
+      const a = rand() * Math.PI, m = new THREE.Mesh(geo, T.material), sc = 0.85 + rand() * 0.5;
+      m.position.set(q.x, q.y - 3, q.z); m.rotation.y = a; m.scale.setScalar(sc); m.castShadow = shadows; m.receiveShadow = true; scene.add(m);
+      for (const side of [-1, 1]) T.addCollider(q.x + Math.cos(a) * R * sc * side, q.z - Math.sin(a) * R * sc * side, 6.5 * sc, q.y - 4, q.y + 13 * sc);
+      S.arches.push({ pos: new V3(q.x, q.y + 9 * sc, q.z), normal: new V3(Math.sin(a), 0, Math.cos(a)), r: 17 * sc, cool: 0 });
+    }
+  }
+
+  // ----- kaya igneleri: bes tarla -----
+  {
+    const geo = withColor(blob(3, 0.45, 1.5, 8.8, 1), rockColor), count = 80, mesh = new THREE.InstancedMesh(geo, T.material, count);
+    mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; let n = 0;
+    for (let f = 0; f < 5; f++) {
+      const c = pickSpot(200, 220, 1350, 0.9); if (!c) break;
+      for (let i = 0; i < 16 && n < count; i++) {
+        const a = rand() * 6.28, r = Math.sqrt(rand()) * 95, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!free(x, z, 4)) continue;
+        const s = 2 + rand() * 3.5, hgt = s * (3.5 + rand() * 4.5), y = T.heightAt(x, z);
+        dummy.position.set(x, y + hgt * 0.35, z); dummy.rotation.set((rand() - 0.5) * 0.25, rand() * 6.28, (rand() - 0.5) * 0.25); dummy.scale.set(s, hgt, s); dummy.updateMatrix(); mesh.setMatrixAt(n++, dummy.matrix);
+        T.addCollider(x, z, s * 0.85, y - 2, y + hgt * 1.2);
+      }
+    }
+    mesh.count = n; scene.add(mesh);
+  }
+
   // ----- basinc cekirdekleri -----
   for (const p of POIS) {
     if (!p.core) continue;
@@ -174,6 +222,67 @@ export function createScenery(G, shadows) {
     S.cores.push({ poi: p, pos: g.position.clone().setY(g.position.y + 2), taken: false, core, shell, beam });
   }
 
+
+  // ----- ikmal sandiklari -----
+  const crateGeo = new THREE.BoxGeometry(2.2, 1.3, 1.5), stripeGeo = new THREE.BoxGeometry(2.3, 0.22, 1.6), lampGeo = new THREE.SphereGeometry(0.2, 8, 6);
+  function cache(x, z) {
+    const g = new THREE.Group(); g.position.set(x, T.heightAt(x, z), z); g.rotation.y = rand() * 6.28; scene.add(g);
+    add(crateGeo, metal, 0, 0.65, 0, g); const stripe = add(stripeGeo, amber, 0, 0.9, 0, g, false), lamp = add(lampGeo, ice, 0, 1.6, 0, g, false);
+    const beam = add(new THREE.CylinderGeometry(0.15, 0.3, 60, 6, 1, true), beamMat(0x8fdcff, 0.14), 0, 31, 0, g, false);
+    S.caches.push({ pos: new V3(x, g.position.y + 1, z), opened: false, stripe, lamp, beam });
+  }
+  cache(POIS[0].x + 22, POIS[0].z - 8);
+
+  // ----- enkazlar: dusmus tekne govdeleri -----
+  {
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x6b4334, roughness: 0.75, metalness: 0.5, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) {
+      const q = pickSpot(230, 300, 1250); if (!q) break;
+      const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.y = rand() * 6.28; scene.add(g);
+      const hull = add(new THREE.CylinderGeometry(7, 4.5, 30, 14, 1, true, 0.4, 4.6), hullMat, 0, 3.2, 0, g); hull.rotation.set(0.12, 0, Math.PI / 2 + 0.1);
+      for (let r = 0; r < 5; r++) { const rib = add(new THREE.TorusGeometry(7.2 - r * 0.5, 0.35, 6, 20, 4.4), metal, -12 + r * 6, 3.2 + r * 0.1, 0, g); rib.rotation.set(0.5, Math.PI / 2, 0); }
+      const fin = add(new THREE.BoxGeometry(9, 0.5, 5), hullMat, 9, 9, -2, g); fin.rotation.set(0.5, 0.3, 0.9);
+      add(new THREE.CylinderGeometry(2.4, 3, 5, 10, 1, true), metal, -17, 2.4, 0, g).rotation.z = Math.PI / 2 + 0.25;
+      const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y);
+      for (const k of [-10, 0, 10]) T.addCollider(q.x + c * k, q.z - sn * k, 6.5, q.y - 2, q.y + 9);
+      cache(q.x + sn * 13, q.z + c * 13);
+    }
+  }
+
+  // ----- harabeler: kirik sutun halkalari -----
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8d8370, roughness: 0.9, metalness: 0 });
+  for (let i = 0; i < 4; i++) {
+    const q = pickSpot(230, 300, 1250); if (!q) break;
+    const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); scene.add(g);
+    add(new THREE.CylinderGeometry(6, 7, 0.8, 20), stone, 0, 0.3, 0, g);
+    let prev = null;
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * 6.283, hgt = k % 3 === 2 ? 3 + rand() * 2 : 9 + rand() * 3, x = Math.cos(a) * 15, z = Math.sin(a) * 15;
+      const col = add(new THREE.CylinderGeometry(1.0, 1.3, hgt, 9), stone, x, hgt / 2, z, g); col.rotation.set((rand() - 0.5) * 0.08, 0, (rand() - 0.5) * 0.08);
+      add(new THREE.CylinderGeometry(1.5, 1.2, 0.6, 9), stone, x, hgt + 0.2, z, g);
+      T.addCollider(q.x + x, q.z + z, 1.5, q.y - 1, q.y + hgt + 1);
+      if (prev && prev.hgt > 8 && hgt > 8) { const lin = add(new THREE.BoxGeometry(12.2, 1, 1.6), stone, (x + prev.x) / 2, Math.min(hgt, prev.hgt) + 0.9, (z + prev.z) / 2, g); lin.rotation.y = -Math.atan2(z - prev.z, x - prev.x); }
+      prev = { x, z, hgt };
+    }
+    cache(q.x, q.z);
+  }
+
+  // ----- basinc kristalleri: su kiyilarinda ve vadi tabanlarinda; dokununca basinc verir -----
+  {
+    const geo = new THREE.OctahedronGeometry(1, 0), mat = new THREE.MeshBasicMaterial({ color: 0x8fdcff, toneMapped: false, transparent: true, opacity: 0.9 }); mat.color.multiplyScalar(1.7);
+    for (let i = 0; i < tune.crystalCount; i++) {
+      let x, z;
+      if (i < POOLS.length) { const p = POOLS[i], a = rand() * 6.28; x = p.x + Math.cos(a) * (p.r + 5); z = p.z + Math.sin(a) * (p.r + 5); }
+      else { let best = 1e9; for (let k = 0; k < 10; k++) { const cx = (rand() * 2 - 1) * 1300, cz = (rand() * 2 - 1) * 1300, hh = T.heightAt(cx, cz); if (hh < best && free(cx, cz, 6)) { best = hh; x = cx; z = cz; } } if (best > 1e8) continue; }
+      const y = T.heightAt(x, z), mesh = new THREE.InstancedMesh(geo, mat, 5);
+      for (let k = 0; k < 5; k++) { const a = k * 1.3 + rand(), r = k ? 0.9 + rand() * 0.9 : 0, s = k ? 0.35 + rand() * 0.45 : 0.9; dummy.position.set(x + Math.cos(a) * r, y + s * 1.2, z + Math.sin(a) * r); dummy.rotation.set((rand() - 0.5) * 0.7, rand() * 3, (rand() - 0.5) * 0.7); dummy.scale.set(s * 0.55, s * 1.9, s * 0.55); dummy.updateMatrix(); mesh.setMatrixAt(k, dummy.matrix); }
+      scene.add(mesh); S.crystals.push({ pos: new V3(x, y + 1.2, z), cool: 0, mesh });
+    }
+  }
+
+  // ----- Bekci yuvalarinin yerleri -----
+  for (let i = 0; i < tune.nestCount; i++) { const q = pickSpot(330, 420, 1250); if (q) S.nestSpots.push(q); }
+
   // ----- ruzgar sutunlari: yukari akan cizgili saydam silindir -----
   const windMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
@@ -186,7 +295,13 @@ export function createScenery(G, shadows) {
 
   S.takeCore = (c) => { c.taken = true; c.core.visible = c.shell.visible = c.beam.visible = false; };
   S.openGate = () => { S.gate.open = true; };
-  S.reset = () => { for (const c of S.cores) { c.taken = false; c.core.visible = c.shell.visible = c.beam.visible = true; } S.gate.open = false; S.gate.charge = 0; };
+  S.openCache = (c) => { c.opened = true; c.stripe.visible = c.lamp.visible = c.beam.visible = false; };
+  S.reset = () => {
+    for (const c of S.cores) { c.taken = false; c.core.visible = c.shell.visible = c.beam.visible = true; } S.gate.open = false; S.gate.charge = 0;
+    for (const c of S.caches) { c.opened = false; c.stripe.visible = c.lamp.visible = c.beam.visible = true; }
+    for (const c of S.crystals) { c.cool = 0; c.mesh.visible = true; }
+    for (const a of S.arches) a.cool = 0;
+  };
   S.update = (dt, time) => {
     windMat.uniforms.uTime.value = time;
     for (const c of S.cores) { if (c.taken) continue; c.core.rotation.y += dt * 1.2; c.shell.rotation.y -= dt * 0.5; c.shell.rotation.x += dt * 0.3; c.core.position.y = 3.6 + Math.sin(time * 1.6 + c.pos.x) * 0.25; c.shell.position.y = c.core.position.y; }

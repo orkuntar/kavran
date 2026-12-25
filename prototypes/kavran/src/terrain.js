@@ -151,7 +151,7 @@ function rockMaterial(tex, textures) {
                   + kvTriN(uRockN, vWPos * 0.013, kvBw) * 0.9 * rockK + kvTriN(uNorm, vWPos * 0.006, kvBw) * 0.4 * rockK;
         normal = normalize((viewMatrix * vec4(normalize(kvWN + kvPn), 0.0)).xyz);`)
       .replace('#include <fog_fragment>', `
-        float kvMist = (1.0 - exp(-vFogDepth * 0.0011)) * smoothstep(110.0, -10.0, vWPos.y) * 0.5;
+        float kvMist = (1.0 - exp(-vFogDepth * 0.0007)) * smoothstep(110.0, -10.0, vWPos.y) * 0.34;
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, kvMist);
         #include <fog_fragment>`);
   };

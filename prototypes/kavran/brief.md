@@ -12,6 +12,9 @@
 - "silahı güzel modelle, ateş etmeyi de güzelleştir, her şeyin animasyonunu yap".
 - "oyunu skill ile birlikte sıfırdan güzel bir şekilde yap".
 
+After play: "kafa yok ortada, animasoynalr kötü"
+After play: "gameplay, map, animasoyn, savaş kısımlarını daha da geliştirmeni istiyorum"
+
 ## Kaçın
 
 - Var olan bir oyunun adı, karakteri, sanatı, arayüzü ya da görünüşü (özellikle Anthem).
@@ -51,6 +54,10 @@
 - [x] Atmosfere giriş, ölüm ve yeniden doğma
 - [x] Menü, duraklatma, ayarlar (kayıtlı), sonuç ekranı, ses ve sessize alma
 - [x] Arayüz Türkçe
+- [x] Savaş: zayıf nokta vuruşu (hasar ×1,8), hasar sayıları, V ile tekme, sersemletme ve geri itme, zırhlı Bekçiler, devrilip patlama
+- [x] Animasyon: yerde dodge'da takla, tekme, yöne göre koşu, bakışı izleyen gövde, uçuşta toplanan kollar, asılıyken silah hazır
+- [x] Harita: yedi kaya kemeri (içinden uçunca basınç ve hız), iğne tarlaları, üç enkaz, dört harabe, basınç kristalleri, sekiz ikmal sandığı
+- [x] Oynanış: alarm seviyesi (1-5), çekirdek başına geliştirme, dört Bekçi yuvası (yıkınca hasar +%10), öldürme serisi, toplam puan ve en iyi puan
 
 ## Kapsam dışı
 

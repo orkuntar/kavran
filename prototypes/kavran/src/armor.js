@@ -8,6 +8,7 @@ const V3 = THREE.Vector3;
 const HEIGHT = 1.86, PIVOT = 1.0, PACK_Y = -0.16; // boy ve ucusta donme merkezi (ayak ustu)
 const COLORS = { rust: 0x7d452f, dark: 0x23272c, bone: 0x9c968a, ice: 0x8fdcff };
 // ucus duruslari: modelin yuruyus klibinden dondurulmus kareler (bacak kemikleri elle dondurulemez)
+const ROLL_RATE = 3.6; // takla klibi dodge suresine sigsin
 const FLIGHT_FRAMES = { cruise: 0.2, boost: 0.9, dive: 0.55, glide: 1.2, entry: 0.55, hover: 1.2 };
 
 export function createArmor(G, assets, subdivLevels) {
@@ -91,12 +92,13 @@ export function createArmor(G, assets, subdivLevels) {
     clip.tracks = clip.tracks.filter((t) => !/^Root\.position/.test(t.name)); // kok hareketi oyun kodundadir
     actions[name] = mixer.clipAction(clip);
   }
-  for (const n of ['Death']) if (actions[n]) { actions[n].setLoop(THREE.LoopOnce); actions[n].clampWhenFinished = true; }
+  for (const n of ['Death', 'Roll', 'Kick_Right']) if (actions[n]) { actions[n].setLoop(THREE.LoopOnce); actions[n].clampWhenFinished = true; }
   let current = null, currentKey = '';
-  function play(name, fade, timeScale = 1, freezeAt = -1) {
+  function play(name, fade, timeScale = 1, freezeAt = -1, restart = false) {
+    const once = name === 'Roll' || name === 'Kick_Right';
     const key = name + (freezeAt >= 0 ? '@' + freezeAt : '');
     const action = actions[name] || actions.Idle_Gun || actions.Idle;
-    if (key !== currentKey) {
+    if (key !== currentKey || (once && !action.isRunning() && restart)) {
       action.reset().setEffectiveWeight(1).play();
       if (current && current !== action) current.crossFadeTo(action, fade, false);
       current = action; currentKey = key;
@@ -106,10 +108,12 @@ export function createArmor(G, assets, subdivLevels) {
   }
   const headBone = bone('Head'), neckBone = bone('Neck'), torsoBone = bone('Torso');
   const qa = new THREE.Quaternion(), ea = new THREE.Euler();
-  let flightBlend = 0, lean = 0, aimPitch = 0;
+  let flightBlend = 0, lean = 0, aimPitch = 0, rollTurn = 0, armBlend = 0;
+  const arms = [[bone('UpperArm.L'), 1], [bone('UpperArm.R'), -1]].filter((a) => a[0]);
+  const POSE = A.POSE = { cruise: { x: 0, y: 1.0 }, boost: { x: -0.15, y: 1.2 }, dive: { x: 1.0, y: 0.35 }, glide: { x: 0.3, y: 0.5 }, entry: { x: 0.2, y: 0.8 } }, armNow = { x: 0, y: 1 }; // ucus kol durusu (radyan): seyirde govdeye yapisik, dalista one uzanir
   // kemigi kendi X ekseninde elle dondurur; klipte izi olmayan kemikte birikmesin diye kaydedilir
   const fkDone = [], fkPool = [];
-  function fk(b, x) { if (!b) return; const q = fkPool.pop() || new THREE.Quaternion(); q.setFromEuler(ea.set(x, 0, 0)); b.quaternion.multiply(q); fkDone.push({ bone: b, q }); }
+  function fk(b, x, y = 0, z = 0) { if (!b) return; const q = fkPool.pop() || new THREE.Quaternion(); q.setFromEuler(ea.set(x, y, z)); b.quaternion.multiply(q); fkDone.push({ bone: b, q }); }
 
   A.muzzle = (out) => muzzle.getWorldPosition(out);
   A.podPos = (out) => A.pod.getWorldPosition(out);
@@ -119,20 +123,26 @@ export function createArmor(G, assets, subdivLevels) {
     const P = G.player, st = P.state, flying = P.flying() || st === 'entry';
     A.group.visible = !(st === 'dead' && P.deadT < 0.9 * 1.8);
     A.group.position.copy(P.pos);
-    A.group.rotation.y = P.yaw;
+    // yerde dodge: govde kacis yonune doner ve takla atar
+    const rolling = P.dodgeT > 0 && !flying && st !== 'hover';
+    rollTurn = lerp(rollTurn, rolling ? -P.dodgeSide * Math.PI / 2 : 0, 1 - Math.exp(-dt * (rolling ? 30 : 14)));
+    A.group.rotation.y = P.yaw + rollTurn;
 
     // govde: ucusta yatay, asiliyken hafif egik
     flightBlend = lerp(flightBlend, flying ? 1 : 0, 1 - Math.exp(-dt * 7));
     const pitch = Math.asin(Math.max(-1, Math.min(1, P.dir.y)));
     const hoverLean = st === 'hover' ? Math.min(0.3, P.moving * 0.25) : 0;
-    lean = lerp(lean, P.dodgeT > 0 && !flying ? -P.dodgeSide * 0.5 : 0, 1 - Math.exp(-dt * 12));
+    lean = lerp(lean, P.dodgeT > 0 && st === 'hover' ? -P.dodgeSide * 0.6 : 0, 1 - Math.exp(-dt * 12));
     tilt.rotation.set((Math.PI / 2 - pitch) * flightBlend + hoverLean, flying ? -P.bank * 0.9 - P.roll * Math.PI * 2 : 0, flying ? 0 : lean, 'XYZ');
 
     // klip secimi
     const run = P.moving, shooting = P.firing > 0;
     if (st === 'dead') play('Death', 0.1);
     else if (flying) play('Walk', 0.25, 1, FLIGHT_FRAMES[st] ?? 0.2);
-    else if (st === 'hover' || !P.grounded) play('Walk', 0.25, 1, FLIGHT_FRAMES.hover);
+    else if (rolling) play('Roll', 0.05, ROLL_RATE);
+    else if (P.meleeT > 0) play('Kick_Right', 0.06, 1.9);
+    else if (st === 'hover') play('Idle_Gun_Pointing', 0.25, 0.6); // asiliyken silah hazir, govde egik
+    else if (!P.grounded) play('Run', 0.2, 1, P.vel.y > 0 ? 0.2 : 0.55); // ziplama ve dusus: kosu klibinden kareler
     else if (P.hurt > 0) play('HitRecieve', 0.06);
     else if (P.interacting) play('Interact', 0.15);
     else if (run > 0.15) { // kosu yonune gore klip: ileri, geri, sola, saga
@@ -152,6 +162,13 @@ export function createArmor(G, assets, subdivLevels) {
       fk(torsoBone, -aimPitch * 0.55); fk(headBone, -aimPitch * 0.3);
     }
 
+    // ucusta kollar geriye, govdeye dogru toplanir; boostta daha siki, dalista one uzanir
+    armBlend = lerp(armBlend, flying ? 1 : 0, 1 - Math.exp(-dt * 6));
+    if (armBlend > 0.01) {
+      const goal = POSE[st] || POSE.cruise, k = 1 - Math.exp(-dt * 5), w = armBlend;
+      armNow.x = lerp(armNow.x, goal.x, k); armNow.y = lerp(armNow.y, goal.y, k);
+      for (const [b, side] of arms) fk(b, armNow.x * w, armNow.y * side * w, 0);
+    }
     // bas: ucarken ileri bakar
     if (flightBlend > 0.01) {
       fk(headBone, -1.0 * flightBlend); fk(neckBone, -0.3 * flightBlend);

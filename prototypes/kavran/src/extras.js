@@ -7,7 +7,7 @@ const V3 = THREE.Vector3;
 
 export function createExtras(G) {
   const T = G.terrain, scene = G.scene, rand = rng(4242);
-  const X = { rings: [], shards: [], flocks: [], combo: 0, comboT: 0, ringsGot: 0, shardsGot: 0, slams: 0, bestCombo: 0 };
+  const X = { rings: [], shards: [], flocks: [], combo: 0, comboT: 0, ringsGot: 0, shardsGot: 0, slams: 0, bestCombo: 0, archesGot: 0 };
   const tmp = new V3(), up = new V3(0, 1, 0), zAxis = new V3(0, 0, 1), dummy = new THREE.Object3D();
   let skimT = 0, skimSaid = false, dustT = 0;
 
@@ -55,7 +55,7 @@ export function createExtras(G) {
   }
 
   X.reset = () => {
-    X.combo = 0; X.comboT = 0; X.ringsGot = 0; X.shardsGot = 0; X.slams = 0; X.bestCombo = 0; skimT = 0;
+    X.archesGot = 0; X.combo = 0; X.comboT = 0; X.ringsGot = 0; X.shardsGot = 0; X.slams = 0; X.bestCombo = 0; skimT = 0;
     for (const r of X.rings) { r.cool = 0; r.mesh.visible = true; }
     for (const s of X.shards) { s.got = false; s.mesh.visible = true; }
   };
@@ -76,6 +76,23 @@ export function createExtras(G) {
         G.hud.combo(X.combo);
       }
     }
+    // kemer gecisi: ucarken altindan gecmek basinc ve hiz verir
+    for (const a of G.scenery.arches) {
+      if (a.cool > 0) { a.cool -= h; continue; }
+      if (!active || !flying) continue;
+      tmp.copy(P.pos).setY(P.pos.y + 1).sub(a.pos); const along = tmp.dot(a.normal), off2 = tmp.lengthSq() - along * along;
+      if (Math.abs(along) < Math.max(2.5, P.speed * h * 2) && off2 < a.r * a.r) {
+        a.cool = 6; X.archesGot++; P.pressure = Math.min(100, P.pressure + tune.archPressure); P.boostLocked = false; P.speed = Math.min(tune.diveSpeed, P.speed + tune.archSpeed);
+        G.fx.ring(a.pos, a.r, 0.6, a.normal, 0xffd9a0); G.audio.core(); G.rig.shake(0.2); G.hud.toast(TEXT.arch, 'gold'); G.round.addPoints(150);
+      }
+    }
+    // basinc kristalleri
+    for (const c of G.scenery.crystals) {
+      if (c.cool > 0) { c.cool -= h; if (c.cool <= 0) c.mesh.visible = true; continue; }
+      if (!active || c.pos.distanceToSquared(P.pos) > 20) continue;
+      c.cool = tune.crystalRespawn; c.mesh.visible = false; P.pressure = Math.min(100, P.pressure + tune.crystalPressure); P.boostLocked = false;
+      G.fx.sparks(c.pos, 14, [0.55, 0.85, 1], 9, 0.5, 4); G.audio.pick(); G.hud.toast(TEXT.crystal, 'good');
+    }
     // yer siyirma: alcak ve hizli ucus basinc doldurur
     if (active && flying && P.state !== 'glide' && P.agl < tune.skimHeight && P.speed > tune.skimMinSpeed) {
       skimT += h; dustT += h; P.pressure = Math.min(100, P.pressure + tune.skimGain * h);
@@ -93,7 +110,7 @@ export function createExtras(G) {
     // yankilar
     for (const s of X.shards) {
       if (s.got || !active || s.pos.distanceToSquared(P.pos) > tune.shardPickup * tune.shardPickup) continue;
-      s.got = true; s.mesh.visible = false; X.shardsGot++; P.shield = tune.shield; P.pressure = 100;
+      s.got = true; s.mesh.visible = false; X.shardsGot++; P.shield = P.maxShield(); P.pressure = 100;
       G.fx.sparks(s.pos, 20, [1, 0.8, 0.4], 12, 0.7, 2); G.audio.core(); G.hud.toast(`${TEXT.shard} ${X.shardsGot} / ${X.shards.length}`, 'gold');
     }
   };

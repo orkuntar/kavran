@@ -6,7 +6,10 @@ import { clamp } from './terrain.js';
 const V3 = THREE.Vector3;
 
 export function createWeapons(G) {
-  const W = { current: 'rifle', ammo: { rifle: 0, bomb: 0 }, reloadT: 0, cooldown: 0, spread: 0, missileCd: 0, locks: [], shots: [] };
+  const W = { current: 'rifle', ammo: { rifle: 0, bomb: 0 }, reloadT: 0, cooldown: 0, spread: 0, missileCd: 0, locks: [], shots: [], meleeCd: 0, meleeHit: 0 };
+  // sarjor boyu: ilk cekirdegin kazandirdigi gelistirmeyle buyur
+  W.mag = (kind) => (kind === 'rifle' ? Math.round(tune.rifleMag * (G.round.perks >= 1 ? tune.perkMag : 1)) : tune.bombMag + (G.round.perks >= 1 ? 2 : 0));
+  W.refill = () => { W.ammo.rifle = W.mag('rifle'); W.ammo.bomb = W.mag('bomb'); W.reloadT = 0; W.missileCd = 0; };
   const scene = G.scene, T = G.terrain;
   const camPos = new V3(), aim = new V3(), muzzle = new V3(), hitPoint = new V3(), tmp = new V3(), tmp2 = new V3(), up = new V3(0, 1, 0);
   let noFireToast = 0, queue = []; // queue: sirayla atilacak fuzeler
@@ -27,7 +30,7 @@ export function createWeapons(G) {
   function retire(s) { s.mesh.visible = false; scene.remove(s.mesh); pools[s.look].push(s.mesh); s.dead = true; }
 
   W.reset = () => {
-    W.current = 'rifle'; W.ammo.rifle = tune.rifleMag; W.ammo.bomb = tune.bombMag; W.reloadT = 0; W.cooldown = 0; W.spread = 0; W.missileCd = 0; W.locks = []; queue = [];
+    W.current = 'rifle'; W.ammo.rifle = W.mag('rifle'); W.ammo.bomb = W.mag('bomb'); W.meleeCd = 0; W.meleeHit = 0; W.reloadT = 0; W.cooldown = 0; W.spread = 0; W.missileCd = 0; W.locks = []; queue = [];
     for (const s of W.shots) retire(s); W.shots.length = 0;
   };
 
@@ -40,15 +43,15 @@ export function createWeapons(G) {
   function trace(range) {
     const skip = G.rig.dist + 0.5;
     let dist = T.rayHit(tmp.copy(camPos).addScaledVector(aim, skip), aim, range); dist = dist < 0 ? range : dist + skip;
-    let enemy = null;
+    let enemy = null, crit = false; // crit: isin govdenin tam ortasindan gecti (zayif nokta)
     for (const e of G.enemies.list) {
       if (e.dead) continue;
       tmp.copy(e.center).sub(camPos); const along = tmp.dot(aim); if (along < skip || along > dist) continue;
       const off2 = tmp.lengthSq() - along * along, r = e.def.radius; if (off2 > r * r) continue;
-      const d = along - Math.sqrt(r * r - off2); if (d < dist) { dist = Math.max(skip, d); enemy = e; }
+      const d = along - Math.sqrt(r * r - off2); if (d < dist) { dist = Math.max(skip, d); enemy = e; crit = off2 < r * r * tune.critZone * tune.critZone; }
     }
     hitPoint.copy(camPos).addScaledVector(aim, dist);
-    return { enemy, dist };
+    return { enemy, dist, crit };
   }
 
   function fireRifle() {
@@ -58,7 +61,7 @@ export function createWeapons(G) {
     G.armor.muzzle(muzzle); G.fx.tracer(muzzle, hitPoint); G.fx.light(muzzle, 0x9fd8ff, 10, 0.06);
     if (hit.enemy) {
       const fall = clamp(1 - (hit.dist - tune.rifleFalloffStart) / (tune.rifleFalloffEnd - tune.rifleFalloffStart), 0, 1);
-      G.enemies.damage(hit.enemy, tune.rifleDamage * (tune.rifleFalloffMin + (1 - tune.rifleFalloffMin) * fall), hitPoint, aim);
+      G.enemies.damage(hit.enemy, tune.rifleDamage * (tune.rifleFalloffMin + (1 - tune.rifleFalloffMin) * fall), hitPoint, aim, hit.crit);
     } else if (hit.dist < tune.rifleRange) { G.fx.sparks(hitPoint, 5, [1, 0.85, 0.6], 6, 0.35); G.fx.puff(hitPoint, 1, 0.5, [0.7, 0.62, 0.5], 0.3, 0.8); }
     W.ammo.rifle--; W.cooldown = 60 / tune.rifleRpm; W.spread = Math.min(tune.rifleSpreadMax, W.spread + tune.rifleSpreadGrow);
     G.rig.kick(tune.rifleKick * (0.6 + Math.random() * 0.8), (Math.random() * 2 - 1) * tune.rifleKick * 0.5);
@@ -75,7 +78,7 @@ export function createWeapons(G) {
     G.fx.light(muzzle, 0xffb060, 18, 0.1); G.fx.puff(muzzle, 3, 0.5, [0.6, 0.58, 0.55], 0.35); G.audio.shot('bomb'); G.rig.shake(0.12);
   }
   function startReload() {
-    const mag = W.current === 'rifle' ? tune.rifleMag : tune.bombMag;
+    const mag = W.mag(W.current);
     if (W.reloadT > 0 || W.ammo[W.current] >= mag) return;
     W.reloadT = W.current === 'rifle' ? tune.rifleReload : tune.bombReload; G.audio.reload();
   }
@@ -114,8 +117,26 @@ export function createWeapons(G) {
     const pick = I.take('weapon1') ? 'rifle' : I.take('weapon2') ? 'bomb' : I.wheel ? (W.current === 'rifle' ? 'bomb' : 'rifle') : null; I.wheel = 0;
     if (pick && pick !== W.current) { W.current = pick; W.reloadT = 0; W.cooldown = Math.max(W.cooldown, 0.25); G.audio.ui(); }
     if (I.take('reload')) startReload();
-    if (W.reloadT > 0) { W.reloadT -= h; if (W.reloadT <= 0) W.ammo[W.current] = W.current === 'rifle' ? tune.rifleMag : tune.bombMag; }
+    if (W.reloadT > 0) { W.reloadT -= h; if (W.reloadT <= 0) W.ammo[W.current] = W.mag(W.current); }
 
+    // yakin dovus tekmesi: onundeki Bekcileri iter ve sersemletir
+    W.meleeCd -= h;
+    if (I.take('melee') && canFire && W.meleeCd <= 0) { W.meleeCd = tune.meleeCooldown; W.meleeHit = 0.16; P.meleeT = 0.5; W.cooldown = Math.max(W.cooldown, 0.45); G.audio.dodge(); }
+    if (W.meleeHit > 0) {
+      W.meleeHit -= h;
+      if (W.meleeHit <= 0) {
+        G.rig.flat(aim); P.center(tmp2); let any = false;
+        for (const e of [...G.enemies.list]) {
+          if (e.dead) continue;
+          tmp.copy(e.center).sub(tmp2); const d = tmp.length() - e.def.radius; if (d > tune.meleeRange || Math.abs(tmp.y) > 5) continue;
+          tmp.y = 0; if (tmp.lengthSq() > 0.01 && tmp.normalize().dot(aim) < 0.2) continue;
+          any = true; hitPoint.copy(e.center).addScaledVector(aim, -e.def.radius * 0.8);
+          const dead = G.enemies.damage(e, tune.meleeDamage, hitPoint, aim);
+          if (!dead && !e.def.still) { e.knock.copy(aim).multiplyScalar(tune.meleeKnock); e.stagger = Math.max(e.stagger, tune.staggerTime); e.attacking = false; e.tele = 0; if (e.state === 'windup' || e.state === 'lunge' || e.state === 'tele') e.state = 'idle'; }
+        }
+        if (any) { G.rig.shake(0.35); G.fx.ring(hitPoint, 3, 0.25, aim, 0xffd9a0); G.audio.crash(); }
+      }
+    }
     if (P.state !== 'dead' && P.state !== 'entry') {
       if (I.held('fire')) {
         if (!canFire) { if (noFireToast <= 0) { G.hud.toast(TEXT.noFire, ''); noFireToast = 2; } }

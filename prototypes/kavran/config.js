@@ -32,7 +32,7 @@ export const TUNE = {
   missileDamage: t(45, 10, 120, 5), missileLocks: t(6, 1, 8, 1), missileCooldown: t(12, 3, 30, 1), missileRange: t(260, 100, 500, 10),
   missileCone: t(0.8, 0.5, 0.98, 0.01), missileSpeed: t(55, 20, 100, 5), missileMaxSpeed: t(95, 40, 160, 5), missileTurn: t(420, 120, 720, 20),
   // ---- Bekciler ----
-  maxEnemies: t(22, 6, 40, 1), groundTokens: t(2, 1, 6, 1), airTokens: t(2, 1, 6, 1), sightRange: t(120, 40, 250, 10), loseRange: t(280, 120, 500, 10),
+  maxEnemies: t(28, 6, 44, 1), groundTokens: t(2, 1, 6, 1), airTokens: t(2, 1, 6, 1), sightRange: t(120, 40, 250, 10), loseRange: t(280, 120, 500, 10),
   enemyHealth: t(1, 0.3, 3, 0.1), enemyDamage: t(1, 0.3, 3, 0.1),
   // ---- tur ----
   cores: t(3, 1, 3, 1), extractTime: t(2.5, 0.5, 6, 0.1), extractRange: t(8, 3, 20, 1), defendTime: t(90, 20, 180, 5), defendRadius: t(130, 60, 250, 10),
@@ -43,6 +43,14 @@ export const TUNE = {
   skimHeight: t(10, 4, 25, 1), skimMinSpeed: t(30, 10, 60, 2), skimGain: t(9, 0, 30, 1),
   slamMinSpeed: t(55, 30, 90, 5), slamRadius: t(16, 6, 30, 1), slamDamage: t(140, 20, 400, 10),
   shardCount: t(12, 0, 24, 1), shardPickup: t(5, 2, 12, 0.5), flockCount: t(7, 0, 16, 1),
+  // ---- savas ekleri ----
+  critMult: t(1.8, 1, 3, 0.1), critZone: t(0.42, 0.1, 0.9, 0.02), meleeDamage: t(110, 20, 300, 10), meleeRange: t(4.5, 2, 8, 0.5), meleeCooldown: t(0.8, 0.3, 2, 0.1),
+  meleeKnock: t(14, 0, 30, 1), staggerHit: t(60, 20, 200, 5), staggerTime: t(0.55, 0, 1.5, 0.05), streakTime: t(5, 2, 10, 0.5), streakPressure: t(6, 0, 20, 1),
+  eliteHealth: t(2.4, 1, 5, 0.1), eliteScale: t(1.4, 1, 2, 0.05), eliteDamage: t(1.3, 1, 2.5, 0.1), eliteChance: t(0.35, 0, 1, 0.05),
+  // ---- harita ve tur ekleri ----
+  archCount: t(7, 0, 14, 1), archPressure: t(30, 0, 60, 5), archSpeed: t(12, 0, 30, 2), crystalCount: t(26, 0, 60, 2), crystalPressure: t(18, 0, 50, 2), crystalRespawn: t(30, 5, 120, 5),
+  nestCount: t(4, 0, 8, 1), nestSpawnEvery: t(16, 6, 40, 1), nestBonus: t(0.1, 0, 0.3, 0.01), cacheCount: t(8, 0, 14, 1), cacheTime: t(0.9, 0.3, 3, 0.1),
+  alarmEvery: t(80, 30, 200, 10), perkMag: t(1.5, 1, 2.5, 0.1), perkBoost: t(0.7, 0.3, 1, 0.05), perkShield: t(50, 0, 150, 10),
 };
 
 // kodda kullanim: tune.cruiseSpeed
@@ -54,6 +62,7 @@ export const ENEMIES = {
   siper: { name: 'Siper', air: false, hp: 420, speed: 3, radius: 3.2, height: 4.4, lift: 0, range: 70, fireEvery: 2.8, telegraph: 0.7, boltSpeed: 34, damage: 45, splash: 3.5,
     frontBlock: 0.15, fanEvery: 3, fan: [-0.28, -0.14, 0, 0.14, 0.28], fanLead: 0.85, fanDamage: 0.45, boom: 'L', drop: 50 },
   sapan: { name: 'Sapan', air: true, hp: 60, speed: 16, radius: 1.3, height: 2.3, lift: -1.15, orbit: 26, burst: 3, burstEvery: 1.4, boltSpeed: 70, damage: 6, boom: 'S', drop: 15 },
+  yuva: { name: 'Yuva', air: false, still: true, hp: 700, speed: 0, radius: 4.2, height: 6.5, lift: 0, damage: 0, boom: 'L', drop: 60 },
   caylak: { name: 'Çaylak', air: true, hp: 350, speed: 46, radius: 3.4, height: 3.6, lift: -1.8, telegraph: 0.8, diveSpeed: 58, damage: 35, circle: 65, cooldown: 3, boom: 'M', drop: 30 },
 };
 
@@ -75,7 +84,7 @@ export const TIERS = {
 
 export const KEYS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', dive: 'KeyC', cruise: 'ShiftLeft',
-  dodgeL: 'KeyQ', dodgeR: 'KeyE', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyM',
+  dodgeL: 'KeyQ', dodgeR: 'KeyE', reload: 'KeyR', missile: 'KeyF', interact: 'KeyG', shoulder: 'KeyH', mute: 'KeyM', melee: 'KeyV',
   weapon1: 'Digit1', weapon2: 'Digit2', fire: 'Mouse0', aim: 'Mouse2', pause: 'Escape',
 };
 
@@ -111,11 +120,14 @@ export const TEXT = {
   boostLocked: 'Boost kilitli', ceiling: 'YÜKSEK HAVA AKIMI', storm: 'KUM FIRTINASI · geri dön', noFire: 'Bu hızda yalnızca füze', noTarget: 'Hedef yok',
   crash: 'ÇARPMA', reloading: 'ŞARJÖR', ready: 'HAZIR', perfect: 'TAM ZAMANINDA',
   ring: 'AKIM', skim: 'SIYIRMA · basınç doluyor', slam: 'ÇARPMA DALGASI', shard: 'YANKI',
+  arch: 'KEMER GEÇİŞİ', crystal: 'BASINÇ KRİSTALİ', cache: 'İkmal sandığını aç', cacheGot: 'İKMAL · zırh onarıldı, cephane doldu', nestDown: 'YUVA YIKILDI · hasar +%10',
+  streak: 'SERİ', alarm: 'ALARM', elite: 'ZIRHLI BEKÇİ', melee: 'TEKME', perks: ['ŞARJÖR GENİŞLEDİ', 'BOOST UCUZLADI', 'KALKAN GÜÇLENDİ'],
+  endPoints: 'Toplam puan', endBest: 'En iyi', endNests: 'Yuva', endStreak: 'En uzun seri',
   endCores: 'Çekirdek', endScore: 'Puan', endTime: 'Süre', endKills: 'Bekçi', endDeaths: 'Ölüm', endRings: 'Akım halkası', endShards: 'Yankı',
   controls: [
     ['W A S D', 'Hareket'], ['Fare', 'Bakış ve uçuş yönü'], ['Boşluk', 'Zıpla · havada asılı kal ve yüksel · seyirde boost'],
     ['Shift', 'Seyir uçuşu aç / kapa'], ['C', 'Alçal · seyirde basılı tut: dalış'], ['Q / E', 'Sola / sağa dodge'],
-    ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2', 'Tüfek / bomba atar'], ['F', 'Omuz füzesi'], ['R', 'Şarjör'],
+    ['Sol tık / Sağ tık', 'Ateş / nişan'], ['1 / 2', 'Tüfek / bomba atar'], ['F', 'Omuz füzesi'], ['V', 'Yakın dövüş tekmesi'], ['R', 'Şarjör'],
     ['G', 'Etkileşim (basılı tut)'], ['H', 'Kamerayı karşı omuza al'], ['M', 'Sesi kapat'], ['Esc', 'Duraklat'],
   ],
   tierLabel: 'Grafik', sensLabel: 'Fare hassasiyeti', invertLabel: 'Dikey ekseni çevir', shakeLabel: 'Kamera sarsıntısı', volumeLabel: 'Ses', on: 'Açık', off: 'Kapalı',

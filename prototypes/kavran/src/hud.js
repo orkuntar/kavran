@@ -32,8 +32,22 @@ export function createHud(G) {
   H.warn = (text) => { if (warnText !== text) G.audio.warn(); warnText = text; warnHold = 0.25; };
   H.hit = (kill) => { hitT = kill ? 0.3 : 0.12; el.hitmark.classList.toggle('kill', kill); };
   H.hurt = (from, amount) => { hurtT = Math.min(1, 0.4 + amount * 0.02); };
-  H.combo = (n) => { el.combo.textContent = n > 1 ? `${TEXT.ring} ×${n}` : TEXT.ring; el.combo.style.opacity = 1; comboT = 1.6; };
-  H.clear = () => { toastT = 0; comboT = 0; hurtT = 0; warnText = ''; promptText = null; el.toast.style.opacity = 0; };
+  H.combo = (n, label = TEXT.ring) => { el.combo.textContent = n > 1 ? `${label} ×${n}` : label; el.combo.style.opacity = 1; comboT = 1.6; };
+  // hasar sayilari: vurulan noktadan yukselir; zayif nokta vurusu sari ve buyuk
+  const numbers = [];
+  for (let i = 0; i < 18; i++) { const d = document.createElement('div'); d.className = 'dmg'; d.style.display = 'none'; el.markers.appendChild(d); numbers.push({ el: d, t: 0, pos: new THREE.Vector3() }); }
+  let numberAt = 0;
+  H.number = (pos, amount, crit) => {
+    const n = numbers[numberAt]; numberAt = (numberAt + 1) % numbers.length;
+    n.pos.copy(pos); n.pos.x += (Math.random() - 0.5) * 0.8; n.t = 0.7; n.el.textContent = Math.round(amount); n.el.classList.toggle('crit', !!crit);
+  };
+  // cekirdek gelistirmesi: buyuk, kisa bir duyuru
+  const perkEl = document.createElement('div'); perkEl.id = 'perk'; el.hud.appendChild(perkEl); let perkT = 0;
+  H.perk = (text) => { perkEl.textContent = text; perkEl.style.opacity = 1; perkT = 3; };
+  // alarm seviyesi: hedef satirinin altinda bes cizgi
+  const alarmEl = document.createElement('div'); alarmEl.id = 'alarm'; alarmEl.innerHTML = `<span>${TEXT.alarm}</span>` + '<i></i>'.repeat(5); document.getElementById('objective').appendChild(alarmEl);
+  const nestMarks = []; for (let i = 0; i < 8; i++) { const d = marker('nest'); d.style.display = 'none'; nestMarks.push(d); }
+  H.clear = () => { perkT = 0; perkEl.style.opacity = 0; for (const n of numbers) { n.t = 0; n.el.style.display = 'none'; } toastT = 0; comboT = 0; hurtT = 0; warnText = ''; promptText = null; el.toast.style.opacity = 0; };
   H.prompt = (text, frac) => { promptText = text; promptFrac = frac; };
 
   H.update = (dt) => {
@@ -46,9 +60,9 @@ export function createHud(G) {
     el.state.textContent = P.state === 'ground' && !P.grounded ? '' : TEXT.states[P.state] ?? '';
     el.speed.textContent = `${Math.round(P.vel.length() * 3.6)} km/sa · ${Math.max(0, Math.round(P.agl))} m`;
     el.arcFill.style.strokeDashoffset = 126 * (1 - P.pressure / 100); el.arc.classList.toggle('locked', P.boostLocked);
-    el.shieldFill.style.width = (P.shield / tune.shield * 100) + '%'; el.armorFill.style.width = (Math.max(0, P.armor) / tune.armor * 100) + '%';
+    el.shieldFill.style.width = Math.min(100, P.shield / tune.shield * 100) + '%'; el.armorFill.style.width = (Math.max(0, P.armor) / tune.armor * 100) + '%';
     // silah
-    const mag = W.current === 'rifle' ? tune.rifleMag : tune.bombMag, other = W.current === 'rifle' ? 'bomb' : 'rifle';
+    const mag = W.mag(W.current), other = W.current === 'rifle' ? 'bomb' : 'rifle';
     el.wName.textContent = TEXT.weapons[W.current];
     el.wAmmo.innerHTML = W.reloadT > 0 ? `<small>${TEXT.reloading}</small>` : `${W.ammo[W.current]} <small>/ ${mag}</small>`;
     el.wAlt.textContent = `${TEXT.weapons[other]} ${W.ammo[other]}`;
@@ -65,6 +79,19 @@ export function createHud(G) {
       if (project(here, m.el)) m.el.lastChild.textContent = `${p.name} · ${d} m`;
     }
     locks.forEach((d, i) => { const e = W.locks[i]; if (e && !e.dead) project(e.center, d); else d.style.display = 'none'; });
+    // yuvalar: 600 m icindeyken isaretlenir
+    let nm = 0;
+    for (const e of G.enemies.list) { if (!e.def.still || nm >= nestMarks.length) continue; const d = Math.round(P.pos.distanceTo(e.pos)), m = nestMarks[nm++]; if (d > 600 || d < 40) { m.style.display = 'none'; continue; } if (project(v.copy(e.pos).setY(e.pos.y + 10), m)) m.lastChild.textContent = `${e.def.name} · ${d} m`; }
+    for (; nm < nestMarks.length; nm++) nestMarks[nm].style.display = 'none';
+    // hasar sayilari
+    for (const n of numbers) {
+      if (n.t <= 0) continue; n.t -= dt; n.pos.y += dt * 2.2;
+      if (n.t <= 0 || !project(n.pos, n.el)) { n.el.style.display = 'none'; continue; }
+      n.el.style.opacity = Math.min(1, n.t / 0.3);
+    }
+    perkT -= dt; if (perkT <= 0) perkEl.style.opacity = 0;
+    [...alarmEl.children].forEach((c, i) => { if (i > 0) c.classList.toggle('on', i <= R.alarm); });
+    alarmEl.style.visibility = R.phase === 'entry' ? 'hidden' : 'visible';
     // etkilesim
     el.prompt.classList.toggle('hidden', !promptText);
     if (promptText) { el.promptText.innerHTML = `<kbd>G</kbd>${promptText}`; el.promptFill.style.width = (promptFrac * 100) + '%'; }

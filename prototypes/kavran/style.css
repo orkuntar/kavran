@@ -94,3 +94,14 @@ dd { color: rgba(239, 232, 216, 0.82); }
 .marker.gate i { border-color: #fff; border-radius: 50%; transform: none; }
 .marker.lock { width: 34px; height: 34px; border: 1.5px solid var(--amber); border-radius: 50%; }
 .marker.lock::after { content: ""; position: absolute; inset: 9px; border: 1.5px solid var(--amber); transform: rotate(45deg); }
+
+/* ---- savas ve tur ekleri ---- */
+.dmg { position: absolute; transform: translate(-50%, -50%); font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); pointer-events: none; }
+.dmg.crit { font-size: 22px; color: #ffd24a; }
+#perk { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); font-size: 26px; font-weight: 300; letter-spacing: 0.28em; color: var(--amber); opacity: 0; transition: opacity 0.4s; white-space: nowrap; text-shadow: 0 0 14px rgba(255, 180, 84, 0.6); }
+#alarm { margin-top: 8px; display: flex; gap: 5px; justify-content: center; align-items: center; font-size: 10px; letter-spacing: 0.25em; opacity: 0.85; }
+#alarm span { margin-right: 6px; opacity: 0.7; }
+#alarm i { width: 16px; height: 3px; background: rgba(239, 232, 216, 0.2); }
+#alarm i.on { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+.marker.nest i { border-color: var(--danger); border-radius: 0; transform: rotate(45deg); }
+.marker.nest span { color: var(--danger); }

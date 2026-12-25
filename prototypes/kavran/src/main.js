@@ -69,7 +69,7 @@ async function boot() {
   // ----- son isleme -----
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.6, 1.5); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.6); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   function resize() {
     const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio, 2) * tier().scale;

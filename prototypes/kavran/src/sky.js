@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 
 export const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
-export const HAZE = new THREE.Color(0.80, 0.74, 0.64);
+export const HAZE = new THREE.Color(0.74, 0.66, 0.55);
 
 export function createSky(scene, renderer, shadowSize) {
   const S = {};
@@ -12,7 +12,7 @@ export function createSky(scene, renderer, shadowSize) {
   const sky = new Sky(); sky.scale.setScalar(20000); sky.frustumCulled = false; sky.renderOrder = -10;
   const u = sky.material.uniforms;
   u.sunPosition.value.copy(SUN_DIR);
-  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.012; u.mieDirectionalG.value = 0.82;
+  u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
   u.cloudCoverage.value = 0.42; u.cloudDensity.value = 0.5; u.cloudElevation.value = 0.55;
   S.sky = sky;
 
