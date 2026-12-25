@@ -87,16 +87,19 @@ export function createCity(G, shadows, quality = 1) {
           vec3 kvFire = vec3(0.0);
           if (kvHole > 0.5) { // ic mekan: isin katlara, bolme duvarlarina ve arka duvara carptirilir
             vec3 kvRd = normalize(vWP - cameraPosition), kvRo = vLm;
-            float kvT = 6.0 / max(0.05, dot(kvRd, -kvLn)); vec3 kvC = vec3(0.1, 0.095, 0.09);
-            float kvTy = kvWall(kvRo.y, kvRd.y, uTile.z); if (kvTy < kvT) { kvT = kvTy; kvC = kvRd.y < 0.0 ? vec3(0.3, 0.29, 0.27) : vec3(0.2); }
+            // hasar buyudukce ic de yikilir: doseme ve bolme duvarlari parca parca yok olur, isin daha derine iner
+            float kvBrk = smoothstep(0.5, 0.85, kvDs);
+            float kvT = mix(6.0, 18.0, kvBrk) / max(0.05, dot(kvRd, -kvLn)); vec3 kvC = vec3(0.1, 0.095, 0.09) * (1.0 - 0.7 * kvBrk);
+            float kvTy = kvWall(kvRo.y, kvRd.y, uTile.z); vec3 kvH1 = kvRo + kvRd * kvTy;
+            if (kvTy < kvT && kvVn(kvH1.xz * 0.45 + floor(kvH1.y / uTile.z + 0.5) * 7.3) > kvBrk * 1.15) { kvT = kvTy; kvC = kvRd.y < 0.0 ? vec3(0.3, 0.29, 0.27) : vec3(0.2); }
             float kvPw = uTile.w * 3.0;
-            if (abs(kvLn.x) < 0.5) { float t2 = kvWall(kvRo.x, kvRd.x, kvPw); if (t2 < kvT) { kvT = t2; kvC = vec3(0.34, 0.32, 0.3); } }
-            if (abs(kvLn.z) < 0.5) { float t3 = kvWall(kvRo.z, kvRd.z, kvPw); if (t3 < kvT) { kvT = t3; kvC = vec3(0.31, 0.3, 0.29); } }
+            if (abs(kvLn.x) < 0.5) { float t2 = kvWall(kvRo.x, kvRd.x, kvPw); vec3 h2 = kvRo + kvRd * t2; if (t2 < kvT && kvVn(h2.zy * 0.5 + floor(h2.x / kvPw + 0.5) * 5.1) > kvBrk * 1.25) { kvT = t2; kvC = vec3(0.34, 0.32, 0.3); } }
+            if (abs(kvLn.z) < 0.5) { float t3 = kvWall(kvRo.z, kvRd.z, kvPw); vec3 h3 = kvRo + kvRd * t3; if (t3 < kvT && kvVn(h3.xy * 0.5 + floor(h3.z / kvPw + 0.5) * 5.1) > kvBrk * 1.25) { kvT = t3; kvC = vec3(0.31, 0.3, 0.29); } }
             vec3 kvHp = kvRo + kvRd * kvT;
             kvC *= 0.55 + 0.6 * kvVn(kvHp.xz * 1.3 + kvHp.y * 0.7);
-            kvC *= 0.32 * exp(-kvT * 0.2) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs)); kvC *= vec3(1.0, 0.93, 0.85);
+            kvC *= 0.32 * exp(-kvT * 0.14) * (1.0 - 0.6 * smoothstep(0.6, 1.0, kvDs)); kvC *= vec3(1.0, 0.93, 0.85);
             // kat doseme ve kolon kesitleri: yalnizca deligin kenarinda kalir, hasar arttikca onlar da kirilir
-            float kvKeep = (1.0 - smoothstep(0.62, 0.86, kvDs + (kvVn(kvP2 * 0.9 + 5.0) - 0.5) * 0.5)) * (1.0 - kvRoof);
+            float kvKeep = (1.0 - smoothstep(0.5, 0.64, kvDs + (kvVn(kvP2 * 0.9 + 5.0) - 0.5) * 0.5)) * (1.0 - kvRoof);
             float kvSlab = 1.0 - smoothstep(0.035, 0.06, abs(fract(kvRo.y / uTile.z + 0.5) - 0.5));
             float kvTan = abs(kvLn.x) > 0.5 ? kvRo.z : kvRo.x;
             float kvCol = 1.0 - smoothstep(0.03, 0.05, abs(fract(kvTan / kvPw + 0.5) - 0.5));

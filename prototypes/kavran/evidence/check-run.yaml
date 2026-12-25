@@ -86,3 +86,7 @@ iteration_11:   # cam cephe deligi: egik kucuk kiriklar, mat karanlik ic, seyrek
   boots: pass
   looked: cam cephede delik 9 m ve 24 m uzaktan
   not_assessed: [tugla cephede yeni ic gorunum yakindan, yerden bakis, gece, gercek fare ve klavye, kare hizi, sesler]
+iteration_12:   # buyuk delikte ic kolon, doseme ve bolme duvarlari kalkar; elle denetlendi
+  boots: pass
+  looked: cam cephede dokuz patlamalik delik, 16 m uzaktan ve 4 m yukseklikten
+  not_assessed: [duvarin dibinden yerden bakis, tugla cephe, kucuk delikte kalan dosemeler, gercek fare ve klavye, kare hizi, sesler]
